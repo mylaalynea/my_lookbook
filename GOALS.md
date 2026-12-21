@@ -8,14 +8,16 @@ that person wearing them: like the closet in _Clueless_, but better.
 
 ## Decided
 
+- The name is My Lookbook.
 - AI generates how the person looks: an image model paints the clothes onto their own photo.
 - AI also chooses the outfits.
 - The first user is someone who loves fashion and judges color, proportion and layering closely.
 
 ## Still open
 
-Everything else about how the app works, including what runs on a server, is being worked out in the [handoff doc](https://claude.ai/artifact/1qzN5h5p8fUp8F8K6wYNP5). Its proposals are not
-decisions, and the name it calls undecided is settled: My Lookbook. Ask before building on one.
+Everything else about how the app works, including what runs on a server, is being worked out in the
+[handoff doc](https://claude.ai/artifact/1qzN5h5p8fUp8F8K6wYNP5). Its proposals are not decisions: ask
+before building on one.
 
 ## Platforms
 
