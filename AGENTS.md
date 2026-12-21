@@ -1,0 +1,83 @@
+Read `GOALS.md` first: what My Lookbook is for, who uses it, and its platforms.
+
+My Lookbook is an Expo app (Expo Router, TypeScript) for iOS, with a mobile-first interface. The web
+build is a static export used only for checks: it is hosted nowhere, so show a visible change with
+screenshots in the pull request. What will run on a server is undecided (`GOALS.md`, "Still open").
+
+## iOS without a Mac
+
+There is no Mac to build or run the iOS app on, so a change is only ever seen working on web.
+Write every change so that it should also work on iOS:
+
+- Design for an iPhone: controls a thumb can reach and tap, and nothing that needs a
+  hover, a right click or a keyboard shortcut. Judge the design, and take pull request screenshots,
+  in the web build at 393x852 with touch on. Desktop only has to fit without breaking.
+- Before using an API or a library, confirm in its docs or types that it supports iOS. Where web
+  and iOS differ, write the iOS side too (`Platform.OS`, or a `.web.tsx` file beside the native one).
+- Read the iOS branch of the change once more before calling it done: safe areas, enlarged text, the keyboard,
+  touch and gestures, permission prompts and their usage texts (`ios.infoPlist` in
+  `app.config.ts`), and shadows, fonts and scrolling, which web draws differently.
+- `yarn check:native` generates the Xcode project from the app config and bundles the code for
+  iOS, both on Linux. It does not compile or run the app.
+- When a change includes something web can't show (native config or code, or behavior that differs on
+  iOS), say in the pull request what is untested on iOS. Working on web is not proof for iOS.
+
+## Checks
+
+Run all of these before calling any task done. CI runs the same ones.
+
+```sh
+yarn check                            # format, lint, typecheck, unit tests
+yarn export:web && yarn test:layout   # the exported site at iPhone sizes and one desktop size, dark and light
+yarn check:native                     # the iOS project and bundle; regenerates ios/
+```
+
+Where Playwright's own browser can't be downloaded, point the layout check at a local Chromium with
+`PLAYWRIGHT_CHROMIUM_PATH`. Where `repo.yarnpkg.com` can't be reached, set
+`COREPACK_NPM_REGISTRY=https://registry.npmjs.org` (and `NODE_USE_ENV_PROXY=1` behind a proxy).
+
+## Choices to keep
+
+- Expo changes with every SDK: before using an Expo or React Native API, read the docs for the
+  installed major (`https://docs.expo.dev/versions/v<major>.0.0/`, major from `expo` in
+  `package.json`), or the package's types when the docs can't be reached.
+- Add packages with `npx expo install`, which picks versions that match the SDK
+  (`EXPO_OFFLINE=1` when Expo's servers can't be reached). Prefer Expo's own modules; use no code
+  or library that iOS or web lacks. Yarn's release age gate stays on: when a version is
+  quarantined, take the newest one that isn't.
+- `ios/` is generated and never committed: native behavior goes in `app.config.ts` and config
+  plugins.
+- Routes live in `src/app/`, where every file but `_layout.tsx` and `+html.tsx` is a route (a test
+  there breaks the export);
+  everything else goes outside it, so a screen lives outside it and its route re-exports it.
+- The router runs every navigation in a transition; `src/navigation/transitions.ts` sets that before
+  the router loads, so keep it the first import in `index.ts`. Keep `asyncRoutes` off, and typed
+  routes and the React Compiler on.
+- The first render is pre-rendered: it reads no window size, color scheme, search params or
+  suspended data. Read those after hydration, as `src/theme/useScheme.ts` does.
+- The export builds only paths known at build time. A page for anything the user makes (an id, say)
+  takes it as a search param, read after the first render.
+- A library that needs the DOM runs in an Expo DOM component, so iOS keeps the feature.
+- State: Reactive Data Client, on-device work included (`@data-client/endpoint` wraps local async
+  work); no other state library. Read the matching `data-client-*` skill before writing, changing
+  or debugging code that loads or changes data. After adding, removing or upgrading
+  `@data-client/*` packages, run `yarn data-client-skills` and commit the skill links.
+- UI: Silk (`@reactive/silk-native`), from tarballs in `vendor/` until it is on npm; rebuild them
+  with `scripts/vendor-silk.sh <reactive/silk checkout>`. Use Silk's components and theme tokens rather than hand-styled
+  views.
+- Brand: the name, colors (in OKLCH) and font are written only in `src/brand/brand.ts`, and the
+  logo's shape in `src/brand/`; `src/theme/webFonts.ts` imports that font's files. Everything else reads them there or uses a Silk token. The
+  slug, URL scheme and bundle identifier in `app.config.ts` never change.
+- The PNGs in `assets/` and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
+  after changing the brand, and never edit the PNGs by hand.
+- UI rules: explanations live in tooltips (a tap on a phone), not text blocks; a control that does
+  nothing right now is shown disabled; icons over text labels; each area of a screen has one way to
+  change what it shows; motion is springs, and gestures run on the UI thread.
+- Tests sit beside the code and import `describe`, `it` and `expect` from `@jest/globals`.
+
+When you work out a non-obvious procedure or trap, write it down briefly in the same task: in this
+file, or where its topic lives with a link from here.
+
+## Multi-agent projects
+
+Agents working through a Claude project also follow `PROJECTS.md`.

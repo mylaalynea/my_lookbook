@@ -1,0 +1,15 @@
+dist-ios
+dist
+.expo
+vendor
+.agents
+.yarn
+yarn.lock
+playwright-report
+test-results
+ios
+android
+# Process files: prose kept as their template writes it, so updates merge cleanly.
+PROJECTS.md
+docs/contributing-with-claude.md
+docs/plans/README.md
