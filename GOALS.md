@@ -1,13 +1,22 @@
 # My Lookbook: goals
 
-An app that lets people choose how to style themselves: like the closet in _Clueless_, but better.
+A mobile app that picks outfits from the clothes a person already owns and shows realistic images of
+that person wearing them: like the closet in _Clueless_, but better. "My Lookbook" is a working name.
 
 - **Super quick and easy for each day.**
 - **The possibility of maximal creative expression.**
 
-## Who it is for
+## Decided
 
-People choosing what to wear and how to style themselves, each day.
+- AI generates how the person looks: an image model paints the clothes onto their own photo.
+- AI also chooses the outfits.
+- The first user is someone who loves fashion and judges color, proportion and layering closely.
+
+## Still open
+
+Everything else about how the app works, including its name and what runs on a server, is being worked
+out in the [handoff doc](https://claude.ai/artifact/1qzN5h5p8fUp8F8K6wYNP5). Its proposals are not
+decisions. Ask before building on one.
 
 ## Platforms
 

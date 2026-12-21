@@ -7,10 +7,11 @@
   My Lookbook
 </h1>
 
-An app for choosing how to style yourself: quick and easy each day, with room for maximal creative
-expression. It is built for iOS and checked on the web, because there is no Mac to build it on yet.
+A mobile app that picks outfits from the clothes you own and shows realistic images of you wearing
+them. It is built for iOS and checked on the web, because there is no Mac to build it on yet.
 
-The colors and logo are placeholders.
+The name, colors and logo are placeholders. [`GOALS.md`](GOALS.md) says what is decided and what is
+still open.
 
 ## Run it locally
 

@@ -2,13 +2,12 @@ import { oklch } from '@reactive/silk-core/color';
 
 /**
  * The brand: name, words, colors and fonts. The theme, the screens, the icon
- * script and the app config all read it from here. Colors and logo are
- * placeholders until a look is chosen.
+ * script and the app config all read it from here. The name, colors
+ * and logo are placeholders until they are chosen.
  */
 export const brand = {
   name: 'My Lookbook',
-  purpose:
-    'Choose how to style yourself. Super quick and easy for each day, with the possibility of maximal creative expression.',
+  purpose: 'Picks outfits from the clothes you own and shows you wearing them.',
   monogram: 'ML',
 } as const;
 
