@@ -67,8 +67,7 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   views.
 - Brand: the name, colors (in OKLCH) and font are written only in `src/brand/brand.ts`, and the
   logo's shape in `src/brand/`; `src/theme/webFonts.ts` imports that font's files. Everything else reads them there or uses a Silk token. The
-  slug, URL scheme and bundle identifier in `app.config.ts` are placeholders until the app's name is
-  settled, and never change after that.
+  slug, URL scheme and bundle identifier in `app.config.ts` never change.
 - The PNGs in `assets/` and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
   after changing the brand, and never edit the PNGs by hand.
 - UI rules: explanations live in tooltips (a tap on a phone), not text blocks; a control that does

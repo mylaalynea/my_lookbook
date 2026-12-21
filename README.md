@@ -10,7 +10,7 @@
 A mobile app that picks outfits from the clothes you own and shows realistic images of you wearing
 them. It is built for iOS and checked on the web, because there is no Mac to build it on yet.
 
-The name, colors and logo are placeholders. [`GOALS.md`](GOALS.md) says what is decided and what is
+The colors and logo are placeholders. [`GOALS.md`](GOALS.md) says what is decided and what is
 still open.
 
 ## Run it locally

@@ -8,7 +8,7 @@ import { brand, brandColor, brandFont, brandFontFile } from './src/brand/brand';
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: brand.name,
-  // Placeholders until the app's name is settled; fixed after that, along with the bundle identifier.
+  // Identifiers: these and the bundle identifier never change.
   slug: 'my-lookbook',
   scheme: 'my-lookbook',
   version: '1.0.0',

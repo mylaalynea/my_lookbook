@@ -1,7 +1,7 @@
 # My Lookbook: goals
 
 A mobile app that picks outfits from the clothes a person already owns and shows realistic images of
-that person wearing them: like the closet in _Clueless_, but better. "My Lookbook" is a working name.
+that person wearing them: like the closet in _Clueless_, but better.
 
 - **Super quick and easy for each day.**
 - **The possibility of maximal creative expression.**
@@ -14,9 +14,8 @@ that person wearing them: like the closet in _Clueless_, but better. "My Lookboo
 
 ## Still open
 
-Everything else about how the app works, including its name and what runs on a server, is being worked
-out in the [handoff doc](https://claude.ai/artifact/1qzN5h5p8fUp8F8K6wYNP5). Its proposals are not
-decisions. Ask before building on one.
+Everything else about how the app works, including what runs on a server, is being worked out in the [handoff doc](https://claude.ai/artifact/1qzN5h5p8fUp8F8K6wYNP5). Its proposals are not
+decisions, and the name it calls undecided is settled: My Lookbook. Ask before building on one.
 
 ## Platforms
 
