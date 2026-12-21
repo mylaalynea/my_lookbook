@@ -1,6 +1,6 @@
 Read `GOALS.md` first: what My Lookbook is for, who uses it, and its platforms.
 
-My Lookbook is an Expo app (Expo Router, TypeScript) for iOS, laid out for phones first. The web
+My Lookbook is an Expo app (Expo Router, TypeScript) for iOS, with a mobile-first interface. The web
 build is a static export used only for checks: it is hosted nowhere, so show a visible change with
 screenshots in the pull request. There is no server, and everything stays on the device.
 
@@ -9,9 +9,12 @@ screenshots in the pull request. There is no server, and everything stays on the
 There is no Mac to build or run the iOS app on, so a change is only ever seen working on web.
 Write every change so that it should also work on iOS:
 
+- Design for an iPhone: controls a thumb can reach and tap, and nothing that needs a
+  hover, a right click or a keyboard shortcut. Judge the design, and take pull request screenshots,
+  in the web build at 393x852 with touch on. Desktop only has to fit without breaking.
 - Before using an API or a library, confirm in its docs or types that it supports iOS. Where web
   and iOS differ, write the iOS side too (`Platform.OS`, or a `.web.tsx` file beside the native one).
-- Read the iOS branch of the change once more before calling it done: safe areas, the keyboard,
+- Read the iOS branch of the change once more before calling it done: safe areas, enlarged text, the keyboard,
   touch and gestures, permission prompts and their usage texts (`ios.infoPlist` in
   `app.config.ts`), and shadows, fonts and scrolling, which web draws differently.
 - `yarn check:native` generates the Xcode project from the app config and bundles the code for
@@ -25,7 +28,7 @@ Run all of these before calling any task done. CI runs the same ones.
 
 ```sh
 yarn check                            # format, lint, typecheck, unit tests
-yarn export:web && yarn test:layout   # the exported site at phone and desktop sizes, dark and light
+yarn export:web && yarn test:layout   # the exported site at iPhone sizes and one desktop size, dark and light
 yarn check:native                     # the iOS project and bundle; regenerates ios/
 ```
 

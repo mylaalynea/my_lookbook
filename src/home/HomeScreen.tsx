@@ -1,5 +1,5 @@
 import { Heading, Stack, Text } from '@reactive/silk-native';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { brand } from '../brand/brand';
@@ -11,7 +11,14 @@ export function HomeScreen() {
   const scheme = useScheme();
   const insets = useSafeAreaInsets();
   return (
-    <View style={[styles.screen, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <ScrollView
+      alwaysBounceVertical={false}
+      // Fills the screen, and scrolls when enlarged text needs more.
+      contentContainerStyle={[
+        styles.screen,
+        { paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
+    >
       <View style={styles.content}>
         <Stack gap="4" align="center">
           <Logo scheme={scheme} size={96} />
@@ -21,12 +28,12 @@ export function HomeScreen() {
           </Text>
         </Stack>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  screen: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   content: { maxWidth: 400, paddingHorizontal: 24 },
   purpose: { textAlign: 'center' },
 });

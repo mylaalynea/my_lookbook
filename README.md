@@ -28,7 +28,7 @@ Run the checks CI runs:
 ```sh
 yarn check                            # format, lint, typecheck, unit tests
 yarn playwright install chromium      # once, before the first layout check
-yarn export:web && yarn test:layout   # build the static site, then check its layout at phone sizes
+yarn export:web && yarn test:layout   # build the static site, then check its layout at iPhone sizes
 yarn check:native                     # generate the Xcode project and bundle the code for iOS
 ```
 

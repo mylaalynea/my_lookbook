@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * The layout check: opens the exported site (`yarn export:web` first) in a
- * real browser at phone and desktop sizes, in both color schemes.
+ * real browser at iPhone sizes, and at one desktop size, in both color schemes.
  */
 export default defineConfig({
   testDir: 'e2e',
@@ -20,17 +20,18 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'phone-small',
-      use: { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true },
+      name: 'iphone-se',
+      use: { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true },
     },
     {
-      name: 'phone',
-      use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+      name: 'iphone',
+      use: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true },
     },
     {
-      name: 'phone-large',
-      use: { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true },
+      name: 'iphone-pro-max',
+      use: { viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true },
     },
+    // Only has to fit: the design is for phones.
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
   ],
 });
