@@ -5,12 +5,6 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 import { brand, brandColor, brandFont, brandFontFile } from './src/brand/brand';
 
-/**
- * The site's path on its host: `/my_lookbook` on GitHub Pages, and
- * `/my_lookbook/pr-preview/pr-<N>` for a pull request's preview. CI sets it.
- */
-const baseUrl = process.env.EXPO_BASE_URL ?? '';
-
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: brand.name,
@@ -33,7 +27,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     favicon: './assets/favicon.png',
   },
   experiments: {
-    baseUrl,
     typedRoutes: true,
     reactCompiler: true,
   },

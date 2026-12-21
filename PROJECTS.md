@@ -11,8 +11,7 @@ project on this repo. Plain agent sessions follow `AGENTS.md` alone.
 
 - Repository: `ntucker/my_lookbook`, default branch `main`.
 
-- Required checks: `checks`, `ios`, `layout`, `preview`, `Cursor Bugbot`. (`deploy` runs only on pushes to
-  `main`, not on pull requests.)
+- Required checks: `checks`, `ios`, `layout`, `Cursor Bugbot`.
 
 - Sign-off review: Staff, posting on the person's account. Its verdict is the most recently edited
   comment that starts with `**Staff Reviewer:**`, not counting those that go on `superseded by` or
@@ -20,13 +19,10 @@ project on this repo. Plain agent sessions follow `AGENTS.md` alone.
   also counts; `<head>` is 7 or more characters of the head SHA). `reviewing` means wait, and so
   does an `adversarial` comment that reads `CHANGE_THIS_PR`.
 
-- PR preview: `https://ntucker.github.io/my_lookbook/pr-preview/pr-<N>/`. It serves the head when the
-  `github-actions[bot]` comment starting `<!-- pr-preview -->` names the head SHA and the latest Pages
-  build (`GET /repos/ntucker/my_lookbook/pages/builds/latest`) is `built` from the tip of `gh-pages`
-  (its `commit` is that branch's head).
+- PR preview: none. The repository is private and the site is hosted nowhere.
 
-- Waits for the person, besides the paths [Autoland](.agents/projects/autoland.md) lists: `scripts/publish-pages.sh`,
-  `package.json` scripts, `playwright.config.ts`, `jest.setup.ts`, `e2e/`, and `vendor/`.
+- Waits for the person, besides the paths [Autoland](.agents/projects/autoland.md) lists: `package.json` scripts,
+  `playwright.config.ts`, `jest.setup.ts`, `e2e/`, and `vendor/`.
 
 - Device checks: none for now, because there is no Mac to build the iOS app on. Web is the check, and
   `AGENTS.md`, "iOS without a Mac", says how to write for iOS anyway. A PR that changes something web

@@ -1,7 +1,8 @@
 Read `GOALS.md` first: what My Lookbook is for, who uses it, and its platforms.
 
 My Lookbook is an Expo app (Expo Router, TypeScript) for iOS, laid out for phones first. The web
-build is a static export on GitHub Pages; there is no server, and everything stays on the device.
+build is a static export used only for checks: it is hosted nowhere, so show a visible change with
+screenshots in the pull request. There is no server, and everything stays on the device.
 
 ## iOS without a Mac
 
@@ -62,15 +63,13 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   views.
 - Brand: the name, colors (in OKLCH) and font are written only in `src/brand/brand.ts`, and the
   logo's shape in `src/brand/`. Everything else reads them there or uses a Silk token. The
-  repository name, slug, URL scheme, bundle identifier and storage prefix are not brand: they never
+  repository name, slug, URL scheme and bundle identifier are not brand: they never
   change.
 - The PNGs in `assets/` and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
   after changing the brand, and never edit the PNGs by hand.
 - UI rules: explanations live in tooltips (a tap on a phone), not text blocks; a control that does
   nothing right now is shown disabled; icons over text labels; each area of a screen has one way to
   change what it shows; motion is springs, and gestures run on the UI thread.
-- Browser storage is shared with every site on the GitHub Pages origin: name every saved key with
-  `storageKey()` from `src/storage/key.ts`, which adds the app's prefix and a PR preview's own.
 - Tests sit beside the code and import `describe`, `it` and `expect` from `@jest/globals`.
 
 When you work out a non-obvious procedure or trap, write it down briefly in the same task: in this

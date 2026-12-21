@@ -10,8 +10,6 @@
 An app for choosing how to style yourself: quick and easy each day, with room for maximal creative
 expression. It is built for iOS and checked on the web, because there is no Mac to build it on yet.
 
-Web: https://ntucker.github.io/my_lookbook/
-
 The colors and logo are placeholders.
 
 ## Run it locally
@@ -42,13 +40,7 @@ With an iPhone, you can try the app itself without a Mac: install
 phone's camera. Expo Go can't show the app's own icon, splash screen or built-in fonts, or run native
 code that isn't part of Expo Go.
 
-To see the site as GitHub Pages serves it, run `yarn export:web` and then `npx expo serve`.
-
-## Web deploys
-
-Every push to `main` publishes the site to the `gh-pages` branch, and every pull request gets its own
-preview, linked in a comment. GitHub Pages must serve that branch: in the repository's settings,
-under Pages, choose "Deploy from a branch", then `gh-pages` and `/ (root)`.
+To see the exported site in a browser, run `yarn export:web` and then `npx expo serve`.
 
 <!-- factory: Contributing with Claude (process updates merge here; keep both markers) -->
 
