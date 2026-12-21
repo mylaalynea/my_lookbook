@@ -24,10 +24,8 @@ project on this repo. Plain agent sessions follow `AGENTS.md` alone.
 - Waits for the person, besides the paths [Autoland](.agents/projects/autoland.md) lists: `package.json` scripts,
   `playwright.config.ts`, `jest.setup.ts`, `e2e/`, and `vendor/`.
 
-- Device checks: none for now, because there is no Mac to build the iOS app on. Web is the check, and
-  `AGENTS.md`, "iOS without a Mac", says how to write for iOS anyway. A PR that changes something web
-  can't show (app config, config plugins, packages with native code, bundled fonts, icons, the splash
-  screen, gestures, permissions, an iOS-only branch) says what is untested on iOS.
+- Device checks: none, because there is no Mac to build the iOS app on. `AGENTS.md`, "iOS without a
+  Mac", says how to write for iOS and what a PR reports as untested.
 
 ## Roles and models
 

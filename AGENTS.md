@@ -6,7 +6,7 @@ screenshots in the pull request. There is no server, and everything stays on the
 
 ## iOS without a Mac
 
-Nobody here can build or run the iOS app, so web checks are the only proof that a change works.
+There is no Mac to build or run the iOS app on, so a change is only ever seen working on web.
 Write every change so that it should also work on iOS:
 
 - Before using an API or a library, confirm in its docs or types that it supports iOS. Where web
@@ -16,8 +16,8 @@ Write every change so that it should also work on iOS:
   `app.config.ts`), and shadows, fonts and scrolling, which web draws differently.
 - `yarn check:native` generates the Xcode project from the app config and bundles the code for
   iOS, both on Linux. It does not compile or run the app.
-- Say in the pull request what is untested on iOS. Never say that something works on iOS because it
-  works on the web.
+- When a change includes something web can't show (native config or code, or behavior that differs on
+  iOS), say in the pull request what is untested on iOS. Working on web is not proof for iOS.
 
 ## Checks
 
@@ -44,7 +44,8 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   quarantined, take the newest one that isn't.
 - `ios/` is generated and never committed: native behavior goes in `app.config.ts` and config
   plugins.
-- Routes live in `src/app/`, where every file is a route (a test there breaks the export);
+- Routes live in `src/app/`, where every file but `_layout.tsx` and `+html.tsx` is a route (a test
+  there breaks the export);
   everything else goes outside it, so a screen lives outside it and its route re-exports it.
 - The router runs every navigation in a transition; `src/navigation/transitions.ts` sets that before
   the router loads, so keep it the first import in `index.ts`. Keep `asyncRoutes` off, and typed
@@ -59,10 +60,10 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   or debugging code that loads or changes data. After adding, removing or upgrading
   `@data-client/*` packages, run `yarn data-client-skills` and commit the skill links.
 - UI: Silk (`@reactive/silk-native`), from tarballs in `vendor/` until it is on npm; rebuild them
-  with `scripts/vendor-silk.sh`. Use Silk's components and theme tokens rather than hand-styled
+  with `scripts/vendor-silk.sh <reactive/silk checkout>`. Use Silk's components and theme tokens rather than hand-styled
   views.
 - Brand: the name, colors (in OKLCH) and font are written only in `src/brand/brand.ts`, and the
-  logo's shape in `src/brand/`. Everything else reads them there or uses a Silk token. The
+  logo's shape in `src/brand/`; `src/theme/webFonts.ts` imports that font's files. Everything else reads them there or uses a Silk token. The
   repository name, slug, URL scheme and bundle identifier are not brand: they never
   change.
 - The PNGs in `assets/` and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
