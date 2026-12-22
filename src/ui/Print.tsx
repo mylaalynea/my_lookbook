@@ -5,7 +5,6 @@ import { brandColor } from '../brand/brand';
 import { IconDrawing, type IconName } from './Icon';
 import { Handwriting } from './parts/Handwriting';
 import { PrintFrame } from './parts/PrintFrame';
-import { Tape } from './parts/Tape';
 
 /** Each size's frame, picture shape and tape, in the approved drawings' proportions. */
 const shapes = {
@@ -21,7 +20,9 @@ const shapes = {
     tape: { length: 60, above: 18 },
     caption: { fontSize: 23, height: 35, drop: 5 },
   },
-  small: { border: 6, aspectRatio: 95 / 126, tape: { length: 44, above: 17 } },
+  small: { border: 6, aspectRatio: 95 / 126, foot: 18, tape: { length: 44, above: 17 } },
+  piece: { border: 7, aspectRatio: 42 / 60, foot: 9 },
+  fanned: { border: 4, aspectRatio: 50 / 74, foot: 12 },
 } as const;
 
 type PrintProps = {
@@ -44,6 +45,11 @@ type PrintProps = {
       readonly size: 'small';
       readonly tape?: boolean;
     }
+  | {
+      /** `piece` is one of the clothes in a look, `fanned` a look among others that overlap it. */
+      readonly size: 'piece' | 'fanned';
+      readonly tape?: undefined;
+    }
 );
 
 /**
@@ -51,18 +57,24 @@ type PrintProps = {
  * stops at 273 wide, in the middle.
  */
 export function Print(props: PrintProps) {
-  const { size, tilt, tape, children } = props;
-  const { border, aspectRatio, tape: tapeShape } = shapes[size];
+  const { size, tilt, children } = props;
+  const { border, aspectRatio } = shapes[size];
   return (
     <View style={[styles.print, size === 'large' && styles.large]}>
-      <PrintFrame border={border} aspectRatio={aspectRatio} tilt={tilt} picture={children}>
-        {props.size === 'small' ? (
-          <View style={styles.smallFoot} />
-        ) : (
-          <Caption size={props.size} label={props.label} labelIcon={props.labelIcon} />
-        )}
-        {tape && <Tape {...tapeShape} />}
-      </PrintFrame>
+      <PrintFrame
+        border={border}
+        aspectRatio={aspectRatio}
+        tilt={tilt}
+        picture={children}
+        foot={
+          props.size === 'large' || props.size === 'medium' ? (
+            <Caption size={props.size} label={props.label} labelIcon={props.labelIcon} />
+          ) : (
+            <View style={{ height: shapes[props.size].foot }} />
+          )
+        }
+        tape={props.tape ? shapes[props.size].tape : undefined}
+      />
     </View>
   );
 }
@@ -113,5 +125,4 @@ const styles = StyleSheet.create({
   caption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   // On the web a label is otherwise never narrower than its longest word, such as a pasted link.
   label: { flexShrink: 1, minWidth: 0 },
-  smallFoot: { height: 18 },
 });

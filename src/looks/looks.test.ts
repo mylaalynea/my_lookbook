@@ -39,9 +39,9 @@ const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 const idea = { words: 'dinner', picture: 'inspiration' };
 const outfits: Record<Mood, Outfit> = {
-  safe: { garmentIds: ['shirt', 'jeans'] },
-  bolder: { garmentIds: ['jeans', 'shirt'] },
-  adventurous: { garmentIds: ['jeans'] },
+  safe: { garmentIds: ['shirt', 'jeans'], missingPiece: 'jacket' },
+  bolder: { garmentIds: ['jeans', 'shirt'], missingPiece: null },
+  adventurous: { garmentIds: ['jeans'], missingPiece: null },
 };
 
 /** The renders under way, by `jobId`. */
@@ -143,7 +143,7 @@ describe('askForLooks', () => {
       if (jobId === 'shirt') throw new Error('too dark');
       return { kind: 'bottom', summary: jobId };
     });
-    const onlyJeans = { garmentIds: ['jeans'] };
+    const onlyJeans = { garmentIds: ['jeans'], missingPiece: null };
     mockAi.chooseOutfits.mockResolvedValue({
       safe: onlyJeans,
       bolder: onlyJeans,
@@ -163,12 +163,27 @@ describe('askForLooks', () => {
   });
 
   it.each([
-    ['names an unknown garment', { garmentIds: ['jeans', 'hat'] }],
-    ['is empty', { garmentIds: [] }],
+    ['names an unknown garment', { garmentIds: ['jeans', 'hat'], missingPiece: null }],
+    ['is empty', { garmentIds: [], missingPiece: null }],
   ])('fails when an outfit %s', async (_, bolder) => {
     mockAi.chooseOutfits.mockResolvedValue({ ...outfits, bolder });
     expect(pictures(await ask())).toBe('failed');
     expect(mockAi.renderLook).not.toHaveBeenCalled();
+  });
+});
+
+describe('askAgain', () => {
+  it('makes a request of its own from the same idea, and leaves the first alone', async () => {
+    const id = await ask();
+    const again = app.askAgain(id);
+    await settle();
+    expect(again).not.toBe(id);
+    expect(pictures(again)).toEqual(['developing', 'developing', 'developing']);
+    expect(app.lookRequestStore.get(again)?.idea).toEqual({
+      words: 'dinner',
+      photoId: 'kept inspiration',
+    });
+    expect(pictures(id)).toEqual(['developing', 'developing', 'developing']);
   });
 });
 
@@ -177,8 +192,8 @@ describe('trying again', () => {
     mockAi.chooseOutfits.mockRejectedValueOnce(new Error('busy'));
     const id = await ask();
     expect(pictures(id)).toBe('failed');
-    app.retryOutfits(id);
-    app.retryOutfits(id);
+    app.retryFailed(id);
+    app.retryFailed(id);
     expect(pictures(id)).toBe('choosing');
     await settle();
     expect(pictures(id)).toEqual(['developing', 'developing', 'developing']);
@@ -201,10 +216,22 @@ describe('trying again', () => {
     expect(pictures(id)).toEqual(['ready', 'ready', 'developing']);
   });
 
+  it('renders every look that failed, and no other', async () => {
+    const id = await ask();
+    await finishRender(`${id}/safe`);
+    for (const mood of ['bolder', 'adventurous']) {
+      renders.get(`${id}/${mood}`)!.reject(new Error('busy'));
+    }
+    await settle();
+    app.retryFailed(id);
+    expect(pictures(id)).toEqual(['ready', 'developing', 'developing']);
+    expect(mockAi.chooseOutfits).toHaveBeenCalledTimes(1);
+  });
+
   it('throws nothing away when nothing failed', async () => {
     const id = await ask();
     await finishRender(`${id}/safe`);
-    app.retryOutfits(id);
+    app.retryFailed(id);
     app.retryLook(id, 'safe');
     expect(pictures(id)).toEqual(['ready', 'developing', 'developing']);
   });

@@ -1,27 +1,40 @@
-import { Heading } from '@reactive/silk-native';
+import { Heading, Text } from '@reactive/silk-native';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MOODS, type Mood } from '../ai/contract';
-import { brandColor } from '../brand/brand';
+import { spokenName, useGarment } from '../closet/garment';
 import { goBack } from '../navigation/goBack';
 import { StoredPhoto } from '../photos/StoredPhoto';
 import { BrushButton } from '../ui/BrushButton';
-import { Icon } from '../ui/Icon';
+import { DevelopingPhoto } from '../ui/DevelopingPhoto';
 import { Notice } from '../ui/Notice';
+import { Handwriting, MAX_SCRIPT_SCALE } from '../ui/parts/Handwriting';
+import { useBrandColor } from '../ui/parts/useBrandColor';
 import { Print } from '../ui/Print';
 import { PrintChoice } from '../ui/PrintChoice';
 import { Screen } from '../ui/Screen';
+import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
-import { type LookOutfits, type LookPicture, useLookRequest } from './lookRequest';
-import { retryLook, retryOutfits, saveLook } from './looks';
+import {
+  type Look,
+  type LookPicture,
+  type LookRequest,
+  picturesOf,
+  useLookRequest,
+} from './lookRequest';
+import { askAgain, retryFailed, retryLook, saveLook } from './looks';
+import { SmallLook } from './SmallLook';
 
 const moodNames: Record<Mood, string> = {
   safe: 'Safe',
   bolder: 'Bolder',
   adventurous: 'Adventurous',
 };
+
+/** How far down each small print its "Try again" is. Side by side, one tag would cover the next. */
+const retryTops: Record<Mood, number> = { safe: 38, bolder: 80, adventurous: 38 };
 
 /** Degrees each small print is turned. */
 const choiceTilts: Record<Mood, number> = { safe: -3, bolder: 2, adventurous: -1.5 };
@@ -30,48 +43,103 @@ const choiceTilts: Record<Mood, number> = { safe: -3, bolder: 2, adventurous: -1
 export function PickScreen() {
   const { request: requestId } = useLocalSearchParams<{ request?: string }>();
   const request = useLookRequest(requestId);
-  const [mood, setMood] = useState<Mood>('safe');
   if (!request) return <Redirect href="/" />;
+  // "3 new looks" brings another request to this same screen, which starts over with it.
+  return <PickLook key={request.id} request={request} />;
+}
 
-  const { id, outfits } = request;
-  const picture = pictureOf(outfits, mood);
-  const choose = () => {
-    saveLook(id, mood);
-    router.replace({ pathname: '/saved', params: { request: id } });
+function PickLook({ request: { id, outfits } }: { readonly request: LookRequest }) {
+  const pictures = picturesOf(outfits);
+  const ready = MOODS.filter((mood) => pictures[mood].status === 'ready');
+  const developing = MOODS.filter((mood) => pictures[mood].status === 'developing').length;
+
+  const [picked, setPicked] = useState<Mood | null>(null);
+  // The first look to arrive is shown, and stays when one before it in the row arrives later.
+  const shown = picked ?? ready[0] ?? null;
+  if (shown !== picked) setPicked(shown);
+
+  const waiting = shown === null && developing > 0;
+  const noLooks = shown === null && developing === 0;
+
+  /** How often in a row a tap couldn't be saved. */
+  const [failedSaves, setFailedSaves] = useState(0);
+  /** Every tap here writes to the device, which throws when that is full. */
+  const save = (write: () => void) => {
+    try {
+      write();
+      setFailedSaves(0);
+    } catch (error) {
+      console.error(error);
+      setFailedSaves((count) => count + 1);
+    }
   };
+
+  const choose = (mood: Mood) =>
+    save(() => {
+      saveLook(id, mood);
+      router.replace({ pathname: '/saved', params: { request: id } });
+    });
+  const [askedAgain, setAskedAgain] = useState(false);
+  const newLooks = () =>
+    save(() => {
+      const request = askAgain(id);
+      // The page changes a moment after the tap, and a second one would ask twice.
+      setAskedAgain(true);
+      router.replace({ pathname: '/looks', params: { request } });
+    });
   return (
     <Screen
-      title="Pick your look"
+      title={titleFor({ ready: ready.length, developing })}
       onBack={goBack}
       footer={
-        <BrushButton
-          label="Choose this one"
-          onPress={choose}
-          disabled={picture.status !== 'ready'}
-        />
+        <>
+          {failedSaves > 0 && (
+            <View style={styles.notice}>
+              {/* A new one each time, so that it is read out again. */}
+              <Notice key={failedSaves}>{"That couldn't be saved. Try again."}</Notice>
+            </View>
+          )}
+          {waiting ? (
+            <WaitingNote />
+          ) : (
+            <BrushButton
+              label="Choose this one"
+              onPress={() => shown && choose(shown)}
+              disabled={shown === null}
+            />
+          )}
+        </>
       }
     >
-      {outfits.status === 'failed' ? (
-        <NoOutfits onRetry={() => retryOutfits(id)} />
+      {noLooks ? (
+        <NoLooks onRetry={() => save(() => retryFailed(id))} />
       ) : (
         <>
-          <View style={styles.large}>
-            <Print size="large" tape tilt={-1.5} label={moodNames[mood]}>
-              <LargePicture
-                picture={picture}
-                name={moodNames[mood]}
-                onRetry={() => retryLook(id, mood)}
-              />
-            </Print>
-          </View>
+          {outfits.status === 'chosen' && shown !== null ? (
+            <LargeLook
+              name={moodNames[shown]}
+              look={outfits.looks[shown]}
+              developing={developing}
+              newLooks={
+                <Tag label="3 new looks" tilt={2} disabled={askedAgain} onPress={newLooks} />
+              }
+            />
+          ) : (
+            <View style={styles.waiting}>
+              <Print size="large" tape tilt={-1.5} label="Developing">
+                <DevelopingPhoto />
+              </Print>
+            </View>
+          )}
           <View role="radiogroup" aria-label="Looks" style={styles.choices}>
-            {MOODS.map((choice) => (
+            {MOODS.map((mood) => (
               <Choice
-                key={choice}
-                mood={choice}
-                picture={pictureOf(outfits, choice)}
-                selected={choice === mood}
-                onSelect={() => setMood(choice)}
+                key={mood}
+                mood={mood}
+                picture={pictures[mood]}
+                selected={mood === shown}
+                onSelect={() => setPicked(mood)}
+                onRetry={() => save(() => retryLook(id, mood))}
               />
             ))}
           </View>
@@ -81,78 +149,128 @@ export function PickScreen() {
   );
 }
 
-/** A look is developing from the moment the person asks, before its outfit is chosen. */
-function pictureOf(outfits: LookOutfits, mood: Mood): LookPicture {
-  switch (outfits.status) {
-    case 'choosing':
-      return { status: 'developing' };
-    case 'failed':
-      return { status: 'failed' };
-    case 'chosen':
-      return outfits.looks[mood].picture;
-  }
+function titleFor({ ready, developing }: { readonly ready: number; readonly developing: number }) {
+  if (developing > 0 && ready === 0) return 'Making your looks';
+  if (developing > 0 && ready === 1) return 'Your first look';
+  return 'Pick your look';
 }
 
-function NoOutfits({ onRetry }: { readonly onRetry: () => void }) {
+/** In the main button's place until there is a look to choose. */
+function WaitingNote() {
   return (
-    <View style={styles.noOutfits}>
+    <View role="status" style={styles.waitingNote}>
+      <Text style={styles.waitingWords}>
+        {'This takes about a minute.\nWe save them if you leave.'}
+      </Text>
+    </View>
+  );
+}
+
+/** When no outfits were chosen, or none of their pictures came out. */
+function NoLooks({ onRetry }: { readonly onRetry: () => void }) {
+  return (
+    <View style={styles.noLooks}>
       <Notice>We couldn’t put your looks together.</Notice>
       <Tag label="Try again" onPress={onRetry} />
     </View>
   );
 }
 
-function LargePicture({
-  picture,
+/** A finished look, with the clothes it is made of beside it. */
+function LargeLook({
   name,
-  onRetry,
+  look: { outfit, picture },
+  developing,
+  newLooks,
 }: {
-  readonly picture: LookPicture;
   readonly name: string;
-  readonly onRetry: () => void;
+  readonly look: Look;
+  /** How many of the other looks are still being made. */
+  readonly developing: number;
+  /** The way to three others, shown once none is being made. */
+  readonly newLooks: ReactNode;
 }) {
-  switch (picture.status) {
-    case 'ready':
-      return (
-        <StoredPhoto
-          id={picture.photoId}
-          style={styles.photo}
-          accessibilityLabel={`${name} look`}
-        />
-      );
-    case 'developing':
-      return (
-        <EmptyFrame>
-          <Heading level="2" style={styles.onPrint}>
-            Developing
-          </Heading>
-        </EmptyFrame>
-      );
-    case 'failed':
-      return (
-        <EmptyFrame>
-          <Tag
-            label="Try again"
-            accessibilityLabel={`Try the ${name} look again`}
-            tone="white"
-            onPress={onRetry}
-          />
-        </EmptyFrame>
-      );
-  }
+  const color = useBrandColor();
+  return (
+    <View style={styles.look}>
+      <View style={styles.large}>
+        <Print size="large" tape tilt={-1.5} label={name}>
+          {picture.status === 'ready' && (
+            <StoredPhoto id={picture.photoId} accessibilityLabel={`${name} look`} />
+          )}
+        </Print>
+      </View>
+      <View style={styles.beside}>
+        <Heading
+          level="2"
+          maxFontSizeMultiplier={MAX_SCRIPT_SCALE}
+          style={[styles.fromCloset, { color: color('headline') }]}
+        >
+          From your closet
+        </Heading>
+        <View style={styles.pieces}>
+          {outfit.garmentIds.map((garmentId, place) => (
+            <Piece key={garmentId} garmentId={garmentId} tilt={pieceTilts[place % 4]!} />
+          ))}
+        </View>
+        {outfit.missingPiece && <MissingPiece name={outfit.missingPiece} />}
+        <View style={styles.besideFoot}>
+          {developing > 0 ? (
+            <View role="status">
+              <Text style={styles.stillDeveloping}>
+                {developing === 1
+                  ? 'One more is still developing.'
+                  : 'Two more are still developing.'}
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.newLooks}>{newLooks}</View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
 }
 
-/** A small print that makes its look the large one. */
+/** Degrees each piece's print is turned, by its place. */
+const pieceTilts = [-3, 2, 1.5, -2];
+
+function Piece({ garmentId, tilt }: { readonly garmentId: string; readonly tilt: number }) {
+  const garment = useGarment(garmentId);
+  if (!garment) return null;
+  return (
+    <View style={styles.piece}>
+      <Print size="piece" tilt={tilt}>
+        <StoredPhoto id={garment.photoId} accessibilityLabel={spokenName(garment.reading)} />
+      </Print>
+    </View>
+  );
+}
+
+function MissingPiece({ name }: { readonly name: string }) {
+  const color = useBrandColor();
+  return (
+    <StitchedPaper size="tile" style={styles.missing}>
+      <Handwriting size={22} color={color('text')}>
+        {`No ${name} to match yet`}
+      </Handwriting>
+    </StitchedPaper>
+  );
+}
+
+/** A small print that makes its look the large one, once it has a picture. */
 function Choice({
   mood,
   picture,
   selected,
   onSelect,
+  onRetry,
 }: {
   readonly mood: Mood;
   readonly picture: LookPicture;
   readonly selected: boolean;
   readonly onSelect: () => void;
+  readonly onRetry: () => void;
 }) {
   const name = moodNames[mood];
   return (
@@ -163,41 +281,45 @@ function Choice({
         accessibilityLabel={picture.status === 'ready' ? name : `${name}, ${picture.status}`}
         selected={selected}
         onPress={onSelect}
+        disabled={picture.status !== 'ready'}
         tilt={choiceTilts[mood]}
       >
-        <SmallPicture picture={picture} name={name} />
+        <SmallLook mood={mood} picture={picture} />
       </PrintChoice>
+      {picture.status === 'failed' && (
+        <View style={[styles.retry, { top: retryTops[mood] }]}>
+          <Tag
+            label="Try again"
+            accessibilityLabel={`Try the ${name} look again`}
+            tilt={-3}
+            onPress={onRetry}
+          />
+        </View>
+      )}
     </View>
   );
 }
 
-/** What a small print shows. "Try again" is only on the large print, where a tag fits. */
-function SmallPicture({ picture, name }: { readonly picture: LookPicture; readonly name: string }) {
-  switch (picture.status) {
-    case 'ready':
-      return <StoredPhoto id={picture.photoId} style={styles.photo} accessibilityLabel={name} />;
-    case 'developing':
-      return null;
-    case 'failed':
-      return (
-        <EmptyFrame>
-          <Icon name="warning" size={28} color="onPaper" />
-        </EmptyFrame>
-      );
-  }
-}
-
-function EmptyFrame({ children }: { readonly children: ReactNode }) {
-  return <View style={styles.emptyFrame}>{children}</View>;
-}
-
 const styles = StyleSheet.create({
-  large: { width: 249, alignSelf: 'center' },
-  photo: { flex: 1 },
-  emptyFrame: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  // Prints stay light in the dark.
-  onPrint: { color: brandColor('light', 'onPaper') },
-  choices: { flexDirection: 'row', gap: 11, marginTop: 6, marginHorizontal: 8 },
+  waiting: { width: 235, alignSelf: 'center' },
+  notice: { marginBottom: 12 },
+  waitingNote: { minHeight: 68, justifyContent: 'center' },
+  waitingWords: { textAlign: 'center', fontSize: 17, lineHeight: 24, fontWeight: 500 },
+  look: { flexDirection: 'row', gap: 14, marginLeft: 4 },
+  large: { width: 218 },
+  beside: { flex: 1 },
+  fromCloset: { fontSize: 26, lineHeight: 26, marginBottom: 12 },
+  pieces: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 10 },
+  // Two to a row, also on a narrow iPhone.
+  piece: { width: '47%', maxWidth: 56 },
+  missing: { marginTop: 10, transform: [{ rotate: '-1.5deg' }] },
+  besideFoot: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: 12, paddingBottom: 14 },
+  // From near the screen's edge, as far over the large print as it needs to stay on one line.
+  newLooks: { marginLeft: -76, marginRight: -14, alignItems: 'flex-end' },
+  stillDeveloping: { fontSize: 15, lineHeight: 20, fontWeight: 500 },
+  choices: { flexDirection: 'row', gap: 11, marginTop: 24, marginHorizontal: 8 },
   choice: { flex: 1 },
-  noOutfits: { alignItems: 'center', gap: 18, paddingTop: 40 },
+  // Across the print, and past both its sides.
+  retry: { position: 'absolute', left: -42, right: -20, alignItems: 'center' },
+  noLooks: { alignItems: 'center', gap: 18, paddingTop: 40 },
 });

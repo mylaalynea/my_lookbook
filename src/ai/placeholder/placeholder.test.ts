@@ -73,7 +73,7 @@ describe('describeGarment', () => {
 });
 
 describe('chooseOutfits', () => {
-  async function outfitsFrom(...kinds: GarmentKind[]) {
+  async function chooseFrom(...kinds: GarmentKind[]) {
     const outfits = await hurry(
       chooseOutfits({
         jobId: 'choose',
@@ -81,8 +81,29 @@ describe('chooseOutfits', () => {
         idea: asking(''),
       }),
     );
-    return MOODS.map((mood) => outfits[mood].garmentIds);
+    return MOODS.map((mood) => outfits[mood]);
   }
+
+  async function outfitsFrom(...kinds: GarmentKind[]) {
+    return (await chooseFrom(...kinds)).map(({ garmentIds }) => garmentIds);
+  }
+
+  it.each<[GarmentKind[], (string | null)[]]>([
+    [
+      ['top', 'bottom'],
+      ['shoes', 'shoes', 'shoes'],
+    ],
+    [
+      ['one-piece', 'shoes'],
+      [null, 'jacket', 'jacket'],
+    ],
+    [
+      ['one-piece', 'shoes', 'outerwear'],
+      [null, null, 'scarf'],
+    ],
+  ])('names the first layer that %j lacks', async (kinds, missing) => {
+    expect((await chooseFrom(...kinds)).map(({ missingPiece }) => missingPiece)).toEqual(missing);
+  });
 
   it('adds layers with each bolder mood, from the skin outward', async () => {
     expect(

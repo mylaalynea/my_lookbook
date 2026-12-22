@@ -20,7 +20,9 @@ import { Screen } from '../ui/Screen';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
 import { Wordmark } from '../ui/Wordmark';
+import { type LookRequest, useUnchosenRequest } from './lookRequest';
 import { askForLooks } from './looks';
+import { UnchosenPrints, UnchosenTag } from './UnchosenLooks';
 
 const QUESTION = 'Tell me, or send a picture';
 
@@ -40,6 +42,8 @@ function AskForm() {
   /** While a picture is being added or the request saved, nothing else can be changed or opened. */
   const [busy, startWork] = useTransition();
   const typing = useKeyboardOpen();
+  const newest = useUnchosenRequest();
+  const unchosen = typing ? undefined : newest;
 
   /** The one shown is a temporary picture: it goes once it is sent, replaced or removed. */
   function replacePicture(next: PhotoUri | null) {
@@ -86,9 +90,9 @@ function AskForm() {
         />
       }
     >
-      <Hero typing={typing} short={notice !== null} disabled={busy} />
+      <Hero typing={typing} short={notice !== null} disabled={busy} unchosen={unchosen} />
       {notice !== null && (
-        <View style={styles.notice}>
+        <View style={[styles.notice, unchosen && styles.roomForTag]}>
           <Notice>{notice}</Notice>
         </View>
       )}
@@ -121,13 +125,19 @@ function AskForm() {
             onPress={() => addPicture(() => choosePhotos({ multiple: false }))}
           />
         </View>
+        {unchosen && (
+          <View style={styles.unchosenTag}>
+            <UnchosenTag request={unchosen} disabled={busy} />
+          </View>
+        )}
       </StitchedPaper>
     </Screen>
   );
 }
 
 /**
- * The sketch, with the question and the ways to the other two pages beside it. While typing it is
+ * The sketch, with the question and the ways to the other two pages beside it, and the looks still to
+ * choose from under them. While typing it is
  * small and leaves those ways out, so that the card and the main button fit above the keyboard. The
  * sketch and question stay mounted through that, so iOS moves them along with the keyboard.
  */
@@ -135,10 +145,13 @@ function Hero({
   typing,
   short,
   disabled,
+  unchosen,
 }: {
   readonly typing: boolean;
+  /** Leaves out what is under the question. */
   readonly short: boolean;
   readonly disabled: boolean;
+  readonly unchosen: LookRequest | undefined;
 }) {
   const color = useBrandColor();
   return (
@@ -167,6 +180,11 @@ function Hero({
               onPress={() => router.push('/closet')}
             />
           </View>
+          {unchosen && !short && (
+            <View style={styles.unchosenPrints}>
+              <UnchosenPrints request={unchosen} disabled={disabled} />
+            </View>
+          )}
         </>
       )}
       <Heading
@@ -235,7 +253,10 @@ const styles = StyleSheet.create({
   typingHero: { height: 140 },
   typingFigure: { left: 8, top: -16 },
   typingQuestion: { right: 44, top: 6, fontSize: 38, lineHeight: 38 },
+  // Go on behind the card, which is drawn after them.
+  unchosenPrints: { position: 'absolute', right: 9, top: 370 },
   notice: { marginBottom: 18 },
+  roomForTag: { marginBottom: 46 },
   // As drawn, and taller where the screen is.
   card: { flexGrow: 1, minHeight: 222 },
   idea: { flexGrow: 1, flexDirection: 'row', gap: 8, paddingTop: 8 },
@@ -262,5 +283,7 @@ const styles = StyleSheet.create({
   photo: { flex: 1 },
   // Over the print's corner.
   remove: { position: 'absolute', top: -24, right: -24 },
+  // Across the foot of the prints and the card's top edge.
+  unchosenTag: { position: 'absolute', right: -7, top: -36 },
   sources: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginLeft: -4 },
 });

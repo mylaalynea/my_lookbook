@@ -38,6 +38,11 @@ export interface Idea {
 export interface Outfit {
   /** At least one, none twice, from the skin outward. */
   readonly garmentIds: readonly string[];
+  /**
+   * One thing the closet lacks that would finish the outfit, named to follow "No": "jacket",
+   * "shoes". Null when nothing is missing.
+   */
+  readonly missingPiece: string | null;
 }
 
 export type DescribeGarment = (job: {

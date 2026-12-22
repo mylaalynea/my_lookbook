@@ -83,10 +83,11 @@ export function testChooseOutfits(chooseOutfits: ChooseOutfits) {
         const outfits = await chooseOutfits({ jobId: `choose/${closet}/${from}`, garments, idea });
         const owned = garments.map((garment) => garment.id);
         for (const mood of MOODS) {
-          const { garmentIds } = outfits[mood];
+          const { garmentIds, missingPiece } = outfits[mood];
           expect(garmentIds.length).toBeGreaterThan(0);
           expect(new Set(garmentIds).size).toBe(garmentIds.length);
           expect(owned).toEqual(expect.arrayContaining([...garmentIds]));
+          if (missingPiece !== null) expect(missingPiece.trim()).not.toBe('');
           // From the skin outward; an outfit may leave the coat out.
           if (garmentIds.includes(COAT.id)) expect(garmentIds.at(-1)).toBe(COAT.id);
         }

@@ -31,6 +31,8 @@ const swatch = {
 const paper = {
   print: swatch.white,
   whiteTag: swatch.cream,
+  /** A photo that didn't come out. */
+  blankPhoto: [0.908, 0.013, 41],
   onPaper: swatch.ink,
 } as const satisfies Record<string, Lch>;
 

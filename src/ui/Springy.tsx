@@ -8,6 +8,8 @@ export interface SpringyProps {
   readonly accessibilityLabel: string;
   readonly onPress: () => void;
   readonly disabled?: boolean;
+  /** As something disabled is drawn, unless it shows in another way that it is. */
+  readonly faint?: boolean;
   /** Makes it one choice of several: chosen, or not. */
   readonly checked?: boolean;
   /** Degrees, clockwise. */
@@ -25,6 +27,7 @@ export function Springy({
   accessibilityLabel,
   onPress,
   disabled = false,
+  faint = disabled,
   checked,
   tilt = 0,
   style,
@@ -43,7 +46,7 @@ export function Springy({
       {({ pressed }) => (
         <Animated.View
           style={[
-            disabled && styles.disabled,
+            faint && styles.faint,
             {
               transform: [{ rotate: `${tilt}deg` }, { scale: pressed ? 0.95 : 1 }],
               transitionProperty: 'transform',
@@ -61,5 +64,5 @@ export function Springy({
 
 const styles = StyleSheet.create({
   touchTarget: { minWidth: 44, minHeight: 44 },
-  disabled: { opacity: 0.4 },
+  faint: { opacity: 0.4 },
 });

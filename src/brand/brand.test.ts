@@ -20,6 +20,7 @@ const approved: Partial<Record<BrandColor, readonly [light: string, dark: string
   print: ['#FFFFFF', '#FFFFFF'],
   whiteTag: ['#FFFAF8', '#FFFAF8'],
   onPaper: ['#1F1512', '#1F1512'],
+  blankPhoto: ['#E9DEDA', '#E9DEDA'],
 };
 
 const readable: readonly [text: BrandColor, on: BrandColor][] = [

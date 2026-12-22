@@ -18,6 +18,7 @@ const pictures: Record<string, art.Artwork> = {
   'brush-back': art.backBrush,
   paper: art.paper,
   'paper-small': art.paperSmall,
+  developing: art.developing,
   'tape-44': art.tape[44],
   'tape-60': art.tape[60],
   'tape-76': art.tape[76],

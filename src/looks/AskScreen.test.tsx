@@ -9,6 +9,8 @@ import { garmentStore } from '../closet/garment';
 import { personStore } from '../person/person';
 import { renderScreen } from '../testing/renderScreen';
 import { AskScreen } from './AskScreen';
+import { lookRequestStore } from './lookRequest';
+import { chosenRequest } from './testing/chosenRequest';
 
 const mockCapture = {
   takePhoto: jest.fn<() => Promise<Captured>>(),
@@ -180,5 +182,58 @@ describe('after setup', () => {
   ])('opens %s', async (tag, path) => {
     await press(tag);
     expect(screen).toHavePathname(path);
+  });
+});
+
+describe('the way back to looks', () => {
+  const ready = { status: 'ready', photoId: 'p' } as const;
+  const failed = { status: 'failed' } as const;
+  const done = { safe: ready, bolder: failed, adventurous: ready };
+  const wayBack = () => screen.queryByRole('button', { name: /^See my looks/ });
+
+  beforeEach(() => {
+    personStore.put(person);
+    garmentStore.put(garment);
+  });
+
+  it('is absent until something was asked', async () => {
+    await renderScreen(<AskScreen />);
+    expect(wayBack()).toBeNull();
+  });
+
+  it('opens looks that are still developing', async () => {
+    lookRequestStore.put(chosenRequest({ id: 'r1', pictures: { safe: ready } }));
+    await renderScreen(<AskScreen />);
+    expect(screen.getByText('Developing')).toBeTruthy();
+    await press('See my looks, still developing');
+    expect(screen).toHavePathnameWithParams('/looks?request=r1');
+  });
+
+  it('says when every look is done or failed', async () => {
+    lookRequestStore.put(chosenRequest({ pictures: done }));
+    await renderScreen(<AskScreen />);
+    expect(screen.getByText('See my looks')).toBeTruthy();
+  });
+
+  it('goes with the newest request only, and ends when a look is chosen', async () => {
+    lookRequestStore.put(chosenRequest({ id: 'old', askedAt: 1, pictures: done }));
+    const newest = chosenRequest({ id: 'new', askedAt: 2, pictures: done });
+    lookRequestStore.put(newest);
+    await renderScreen(<AskScreen />);
+    await press('See my looks');
+    expect(screen).toHavePathnameWithParams('/looks?request=new');
+
+    await act(() => {
+      lookRequestStore.put({ ...newest, savedMood: 'safe' });
+      router.back();
+    });
+    expect(wayBack()).toBeNull();
+  });
+
+  it('is left out while the keyboard is open', async () => {
+    lookRequestStore.put(chosenRequest({ pictures: done }));
+    await renderScreen(<AskScreen />);
+    await act(() => DeviceEventEmitter.emit('keyboardWillShow'));
+    expect(wayBack()).toBeNull();
   });
 });

@@ -34,3 +34,20 @@ const queryCloset = new Query(new All(Garment), (garments) => [...garments].sort
 export function useCloset(): readonly Garment[] {
   return useQuery(queryCloset) ?? [];
 }
+
+/** Undefined when there is no such garment. */
+export function useGarment(id: string): Garment | undefined {
+  return useQuery(Garment, { id });
+}
+
+/** What a screen reader calls a garment's photo. */
+export function spokenName(reading: GarmentReading): string {
+  switch (reading.status) {
+    case 'read':
+      return reading.description.summary;
+    case 'waiting':
+      return 'New clothes';
+    case 'failed':
+      return 'Unknown clothes';
+  }
+}

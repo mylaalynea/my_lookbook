@@ -6,7 +6,7 @@ import { StoredPhoto } from '../photos/StoredPhoto';
 import { Icon } from '../ui/Icon';
 import { useBrandColor } from '../ui/parts/useBrandColor';
 import { Print } from '../ui/Print';
-import type { Garment, GarmentReading } from './garment';
+import { type Garment, spokenName } from './garment';
 
 /** Degrees, by place in the grid. The pattern starts over after three rows. */
 const tilts = [-2, 1.5, -1, 1.5, -1.5, 2, -1, 1.5, -2];
@@ -53,17 +53,6 @@ function GarmentPrint({
       {reading.status === 'failed' && <UnreadableMark />}
     </Print>
   );
-}
-
-function spokenName(reading: GarmentReading): string {
-  switch (reading.status) {
-    case 'read':
-      return reading.description.summary;
-    case 'waiting':
-      return 'New clothes';
-    case 'failed':
-      return 'Unknown clothes';
-  }
 }
 
 const UNREADABLE = "This photo can't be read, so looks leave it out. Try adding a clearer one.";

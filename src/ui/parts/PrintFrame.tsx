@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { brandColor } from '../../brand/brand';
 import { useScheme } from '../../theme/useScheme';
 import { shadowColor } from './shapeShadow';
+import { Tape, type TapeProps } from './Tape';
 
 /** A tilted sheet of photo paper with a picture on it, as wide as its parent. */
 export function PrintFrame({
@@ -12,7 +13,8 @@ export function PrintFrame({
   selected = false,
   tilt = 0,
   picture,
-  children,
+  foot,
+  tape,
 }: {
   /** The paper left bare at the top and sides, and at the bottom when there is no foot. */
   readonly border: number;
@@ -21,8 +23,9 @@ export function PrintFrame({
   readonly selected?: boolean;
   readonly tilt?: number;
   readonly picture: ReactNode;
-  /** The wider foot, and tape. */
-  readonly children?: ReactNode;
+  /** Bare paper under the picture, wider than the border, with what is written on it. */
+  readonly foot?: ReactNode;
+  readonly tape?: TapeProps;
 }) {
   const scheme = useScheme();
   return (
@@ -30,14 +33,15 @@ export function PrintFrame({
       style={{
         width: '100%',
         padding: border,
-        paddingBottom: children ? 0 : border,
+        paddingBottom: foot ? 0 : border,
         backgroundColor: brandColor(scheme, selected ? 'selected' : 'print'),
         boxShadow: shadows[scheme],
         transform: [{ rotate: `${tilt}deg` }],
       }}
     >
       <View style={[styles.picture, { aspectRatio }]}>{picture}</View>
-      {children}
+      {foot}
+      {tape && <Tape {...tape} />}
     </View>
   );
 }

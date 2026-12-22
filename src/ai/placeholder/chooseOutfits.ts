@@ -3,6 +3,13 @@ import { pretendToWork } from './work';
 
 type Garment = Parameters<ChooseOutfits>[0]['garments'][number];
 
+/** What goes over the body, in order, and its name when the closet has none. */
+const LAYERS = [
+  { kind: 'shoes', name: 'shoes' },
+  { kind: 'outerwear', name: 'jacket' },
+  { kind: 'accessory', name: 'scarf' },
+] as const satisfies readonly { readonly kind: GarmentKind; readonly name: string }[];
+
 /** Goes by kind alone, and prefers the garments its earlier outfits wear least. */
 export const chooseOutfits: ChooseOutfits = async ({ jobId, garments, idea }) => {
   await pretendToWork({ jobId, idea, step: 'choosing', ms: 800 });
@@ -11,9 +18,9 @@ export const chooseOutfits: ChooseOutfits = async ({ jobId, garments, idea }) =>
     garments.filter((garment) => garment.description.kind === kind);
   const bodies = bodiesFrom(ofKind('top'), ofKind('bottom'), ofKind('one-piece'));
   const shoes = singly(ofKind('shoes'));
-  const extras = [singly(ofKind('outerwear')), singly(ofKind('accessory'))].filter(
-    (choices) => choices.length > 0,
-  );
+  const extras = LAYERS.slice(1)
+    .map(({ kind }) => singly(ofKind(kind)))
+    .filter((choices) => choices.length > 0);
 
   const earlier: Garment[][] = [];
   const dress = (extraCount: number): Outfit => {
@@ -25,7 +32,11 @@ export const chooseOutfits: ChooseOutfits = async ({ jobId, garments, idea }) =>
     );
     const outfit = worn.length > 0 ? worn : freshest(singly(garments), [], earlier);
     earlier.push(outfit);
-    return { garmentIds: outfit.map((garment) => garment.id) };
+    const missing = LAYERS.slice(0, 1 + extraCount).find(({ kind }) => ofKind(kind).length === 0);
+    return {
+      garmentIds: outfit.map((garment) => garment.id),
+      missingPiece: missing?.name ?? null,
+    };
   };
   return { safe: dress(0), bolder: dress(1), adventurous: dress(2) };
 };

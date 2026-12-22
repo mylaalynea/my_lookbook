@@ -1,7 +1,8 @@
 /**
  * Draws the shapes of the interface as images: brush strokes and torn paper, whose edges need SVG
- * filters that react-native-svg lacks on iOS, leopard tape, and the parts of a clothing tag. Run
- * `yarn tsx scripts/draw-ui-art.ts` after changing one, and never edit those PNGs by hand.
+ * filters that react-native-svg lacks on iOS, a photo still developing, leopard tape, and the parts of
+ * a clothing tag. Run `yarn tsx scripts/draw-ui-art.ts` after changing one, and never edit those files
+ * by hand.
  *
  * The other pictures in assets/ui/ (wash, grain, sketch, lettering) are painted, not drawn here:
  * they are copies of the approved UI design plan's artwork.
@@ -16,11 +17,13 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 
 const OUT = join(import.meta.dirname, '../assets/ui');
 /** Pixels per point. */
 const DENSITY = 3;
+/** Of the soft pictures, which have no edge to keep sharp. */
+const WEBP_QUALITY = 0.9;
 /** Shapes the app tints are drawn in white. */
 const TINTED = '#FFFFFF';
 
@@ -35,6 +38,8 @@ interface Drawing {
    * in its file name, while the web export only ever asks for the plain name.
    */
   readonly stretches?: boolean;
+  /** Written as WebP, a small part of a PNG's size for a picture without sharp edges. */
+  readonly soft?: boolean;
   readonly defs?: string;
   readonly body: string;
 }
@@ -287,6 +292,14 @@ const drawings: Readonly<Record<string, Drawing>> = {
   // Between the heights the approved screens use, 118 and 222, so neither stretches far.
   paper: tornPaper(357, 160, 3),
   'paper-small': tornPaper(107, 150, 5),
+  // As large as the picture in a large print.
+  developing: {
+    width: 227,
+    height: 388,
+    soft: true,
+    defs: `<filter id="clouds" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .018" numOctaves="4" seed="28"/><feColorMatrix values="0 0 0 0 .46  0 0 0 0 .22  0 0 0 0 .27  0 1.8 0 0 -.62"/></filter>`,
+    body: `<rect width="227" height="388" fill="#F3CDD0"/><rect width="227" height="388" filter="url(#clouds)"/>`,
+  },
   // One file per length: stretching tape would smear its spots.
   'tape-44': tape(44),
   'tape-60': tape(60),
@@ -316,22 +329,50 @@ const drawings: Readonly<Record<string, Drawing>> = {
   },
 };
 
+/** Playwright takes no WebP screenshots, but its browser can write one. */
+async function toWebp(page: Page, png: Buffer): Promise<Buffer> {
+  const url = await page.evaluate(
+    async ([source, quality]) => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      canvas.getContext('2d')!.drawImage(image, 0, 0);
+      return canvas.toDataURL('image/webp', quality);
+    },
+    [`data:image/png;base64,${png.toString('base64')}`, WEBP_QUALITY] as const,
+  );
+  return Buffer.from(url.split(',')[1]!, 'base64');
+}
+
 async function draw() {
   const browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH || undefined,
   });
   const page = await browser.newPage({ deviceScaleFactor: DENSITY });
   for (const [name, drawing] of Object.entries(drawings)) {
-    const { width, height, x = 0, y = 0, stretches = false, defs = '', body } = drawing;
+    const {
+      width,
+      height,
+      x = 0,
+      y = 0,
+      stretches = false,
+      soft = false,
+      defs = '',
+      body,
+    } = drawing;
     await page.setViewportSize({ width, height });
     await page.setContent(
       `<body style="margin: 0"><svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}" style="display: block"><defs>${defs}</defs>${body}</svg></body>`,
     );
     const png = await page.screenshot({ omitBackground: true });
-    const files = stretches ? [`${name}.png`, `${name}@${DENSITY}x.png`] : [`${name}.png`];
-    for (const file of files) {
-      writeFileSync(join(OUT, file), png);
-      console.log(`wrote assets/ui/${file}`);
+    const picture = soft ? await toWebp(page, png) : png;
+    const file = `${name}.${soft ? 'webp' : 'png'}`;
+    for (const path of stretches ? [file, `${name}@${DENSITY}x.png`] : [file]) {
+      writeFileSync(join(OUT, path), picture);
+      console.log(`wrote assets/ui/${path}`);
     }
   }
   await browser.close();

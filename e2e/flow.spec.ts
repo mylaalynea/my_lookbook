@@ -40,15 +40,20 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   await button(page, 'Show me 3 looks').click();
 
   await expect(look(page, 'Safe, developing')).toBeVisible();
-  await expect(button(page, 'Choose this one')).toBeDisabled();
+  await expect(button(page, 'Choose this one')).toBeHidden();
   await expectFits(page);
-  await expect(look(page, 'Safe')).toBeVisible();
+  await expectDrawn(page, 'Safe look');
+  await expect(button(page, 'Choose this one')).toBeEnabled();
+  await expectFits(page);
   await expect(look(page, 'Adventurous')).toBeVisible();
-  await look(page, 'Bolder, failed').click();
-  await expect(button(page, 'Choose this one')).toBeDisabled();
+  await expect(look(page, 'Bolder, failed')).toBeDisabled();
   await expectFits(page);
+
+  await button(page, 'Back').click();
+  await expectFits(page);
+  await button(page, 'See my looks').click();
   await button(page, 'Try the Bolder look again').click();
-  await expect(look(page, 'Bolder')).toBeVisible();
+  await look(page, 'Bolder').click();
   await expectDrawn(page, 'Bolder look');
   await expectFits(page);
   await button(page, 'Choose this one').click();

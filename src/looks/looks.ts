@@ -23,23 +23,23 @@ import {
 /** Saves the request, starts the work, and returns the request's id without waiting for looks. */
 export async function askForLooks({ words, picture }: Idea): Promise<string> {
   const photoId = picture === null ? null : await savePhoto(picture);
-  const id = uuid.v4();
-  lookRequestStore.put({
-    id,
-    askedAt: Date.now(),
-    idea: { words, photoId },
-    outfits: { status: 'choosing' },
-    savedMood: null,
-  });
-  startPendingWork(id);
-  return id;
+  return startRequest({ words, photoId });
 }
 
-/** Does nothing unless choosing failed, so a second tap can't throw away looks. */
-export function retryOutfits(requestId: string): void {
-  if (getRequest(requestId).outfits.status !== 'failed') return;
-  setOutfits(requestId, { status: 'choosing' });
-  startPendingWork(requestId);
+/** Asks for three other looks from the same idea, as a request of its own. Returns its id. */
+export function askAgain(requestId: string): string {
+  return startRequest(getRequest(requestId).idea);
+}
+
+/** Tries again whatever failed, and nothing else, so a second tap can't throw away looks. */
+export function retryFailed(requestId: string): void {
+  const { outfits } = getRequest(requestId);
+  if (outfits.status === 'failed') {
+    setOutfits(requestId, { status: 'choosing' });
+    startPendingWork(requestId);
+  } else if (outfits.status === 'chosen') {
+    MOODS.forEach((mood) => retryLook(requestId, mood));
+  }
 }
 
 /**
@@ -63,6 +63,19 @@ export function saveLook(requestId: string, mood: Mood): void {
 /** Starts the work that was under way when the app last closed. */
 export function resumeLooks(): void {
   lookRequestStore.all().forEach((request) => startPendingWork(request.id));
+}
+
+function startRequest(idea: LookRequest['idea']): string {
+  const id = uuid.v4();
+  lookRequestStore.put({
+    id,
+    askedAt: Date.now(),
+    idea,
+    outfits: { status: 'choosing' },
+    savedMood: null,
+  });
+  startPendingWork(id);
+  return id;
 }
 
 /** The AI's `jobId` for one look: the same on every try. */

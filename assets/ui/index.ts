@@ -93,6 +93,14 @@ export const paperSmall: StretchyArtwork = {
   fixedEdges: { top: 24, left: 24, bottom: 24, right: 24 },
 };
 
+/** A photo that is still developing. A smaller print shows a part of it. */
+export const developing: Artwork = {
+  source: require('./developing.webp'),
+  width: 227,
+  height: 388,
+  tinted: false,
+};
+
 /** Leopard tape, by length in points. Never stretch it: its spots would smear. */
 export const tape = {
   44: { source: require('./tape-44.png'), width: 44, height: 24, tinted: false },
