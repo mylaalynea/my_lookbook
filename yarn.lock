@@ -6331,9 +6331,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-router@npm:~58.0.34":
-  version: 58.0.35
-  resolution: "expo-router@npm:58.0.35"
+"expo-router@npm:~58.1.1":
+  version: 58.1.1
+  resolution: "expo-router@npm:58.1.1"
   dependencies:
     "@expo/log-box": "npm:^58.0.16"
     "@expo/metro-runtime": "npm:^58.0.19"
@@ -6343,7 +6343,7 @@ __metadata:
     "@react-native/normalize-colors": "npm:0.88.2"
     client-only: "npm:^0.0.1"
     expo-glass-effect: "npm:^58.0.6"
-    expo-server: "npm:^58.1.1"
+    expo-server: "npm:^58.1.2"
     expo-status-bar: "npm:^58.0.6"
     nanoid: "npm:^3.3.18"
     react-fast-compare: "npm:^3.2.2"
@@ -6356,7 +6356,7 @@ __metadata:
   peerDependencies:
     "@expo/log-box": ^58.0.16
     "@expo/metro-runtime": ^58.0.19
-    "@expo/ui": ^58.1.1
+    "@expo/ui": ^58.2.0
     "@react-native-masked-view/masked-view": ^0.3.2
     "@testing-library/react-native": ">= 14.0.0"
     expo: "*"
@@ -6394,11 +6394,11 @@ __metadata:
       optional: true
     react-server-dom-webpack:
       optional: true
-  checksum: 10c0/20b8877afa2b52ced7d754c4b4d11d85e9741b76a900badfac172c000232043bf0842fe4358366c9877f3cd99022a1222eb0fb685646628009f594a51f18cc05
+  checksum: 10c0/deb7b94aaccede107323c86a1452b760291797c1e233846afebef45f1c13ef9159786947357aaa5b6d0d7d81caf3bc09b9c1f6e230915acfab2e182f5e9c8687
   languageName: node
   linkType: hard
 
-"expo-server@npm:^58.1.1, expo-server@npm:^58.1.2":
+"expo-server@npm:^58.1.2":
   version: 58.1.2
   resolution: "expo-server@npm:58.1.2"
   checksum: 10c0/91f1fd307241e6a234b96190358ab267939aa2a660b885e12efa49830fb3648a7da2454ee546f6478142a3fd971cb6d1760abfb2c1be519ce78aa8c6e7837c2f
@@ -9416,7 +9416,7 @@ __metadata:
     expo-image-manipulator: "npm:~58.0.16"
     expo-image-picker: "npm:~58.0.10"
     expo-linking: "npm:~58.0.17"
-    expo-router: "npm:~58.0.34"
+    expo-router: "npm:~58.1.1"
     expo-splash-screen: "npm:~58.0.15"
     expo-sqlite: "npm:~58.0.19"
     expo-system-ui: "npm:~58.0.7"
@@ -9431,10 +9431,10 @@ __metadata:
     react-native-gesture-handler: "npm:~3.3.0"
     react-native-reanimated: "npm:4.7.1"
     react-native-safe-area-context: "npm:~5.11.1"
-    react-native-screens: "npm:~4.30.1"
+    react-native-screens: "npm:~4.31.0"
     react-native-svg: "npm:15.16.0"
     react-native-web: "npm:~0.21.4"
-    react-native-worklets: "npm:0.13.0"
+    react-native-worklets: "npm:0.13.3"
     tsx: "npm:^4.23.15"
     typescript: "npm:~6.0.3"
   languageName: unknown
@@ -10358,16 +10358,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-screens@npm:~4.30.1":
-  version: 4.30.1
-  resolution: "react-native-screens@npm:4.30.1"
+"react-native-screens@npm:~4.31.0":
+  version: 4.31.0
+  resolution: "react-native-screens@npm:4.31.0"
   dependencies:
     react-freeze: "npm:^1.0.0"
     warn-once: "npm:^0.1.0"
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10c0/e5ded425ece1819d56fa84dacffa30178a9b9af1e9350ae99f3b78a9cb21795886c6f74ca1fe1b89e7bb65a56733246c40bf57d5b470d9d7bbf10ad0fa117690
+  checksum: 10c0/ef07f465effe2317cc35ea7061a7e2a266f3c6adf06b294cb1c4cfdd1694c5a23a91a85f87fa985de7a57f0452b341c0b5b11ea91109d1ef7085d91bef131977
   languageName: node
   linkType: hard
 
@@ -10403,9 +10403,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-worklets@npm:0.13.0":
-  version: 0.13.0
-  resolution: "react-native-worklets@npm:0.13.0"
+"react-native-worklets@npm:0.13.3":
+  version: 0.13.3
+  resolution: "react-native-worklets@npm:0.13.3"
   dependencies:
     "@babel/generator": "npm:^7.27.1"
     "@babel/plugin-transform-arrow-functions": "npm:^7.27.1"
@@ -10428,7 +10428,7 @@ __metadata:
     "@react-native/metro-config": "*"
     react: "*"
     react-native: 0.86 - 0.88
-  checksum: 10c0/bf35b75c9711019a9de757317afab7bc5f4015bf3770c64f1bb13fc5c8edae86b145642b721f6b3c886e4b52c69ea38c6331a3e59de6a1db3386976a6aadfc79
+  checksum: 10c0/0ada6550ff85cbd9b6438ca90a76ebcc767a1bb7ac0d2714c69adf6d21e6f105ab74000950550922082124f17fd23ed3181fffcae5f6f7bbda0b68bcfdd50de8
   languageName: node
   linkType: hard
 
