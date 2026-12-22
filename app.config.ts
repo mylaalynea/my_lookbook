@@ -55,5 +55,15 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
       },
     ],
+    'expo-image',
+    'expo-sqlite',
+    [
+      'expo-image-picker',
+      {
+        cameraPermission: `${brand.name} uses the camera to film you and to photograph your clothes.`,
+        microphonePermission: `iOS asks for the microphone whenever an app films a video. ${brand.name} uses only the picture.`,
+        photosPermission: `${brand.name} uses the photos you choose of your clothes and of looks you like.`,
+      },
+    ],
   ],
 });
