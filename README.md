@@ -10,6 +10,9 @@
 A mobile app that picks outfits from the clothes you own and shows realistic images of you wearing
 them. It is built for iOS and checked on the web, because there is no Mac to build it on yet.
 
+Try the web version: <https://mylaalynea.github.io/my_lookbook/>. It shows the latest `main`, with
+placeholder pictures in place of the AI's.
+
 The colors and logo are placeholders. [`GOALS.md`](GOALS.md) says what is decided and what is
 still open.
 

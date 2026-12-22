@@ -1,8 +1,9 @@
 Read `GOALS.md` first: what My Lookbook is for, who uses it, and its platforms.
 
 My Lookbook is an Expo app (Expo Router, TypeScript) for iOS, with a mobile-first interface. The web
-build is a static export used only for checks: it is hosted nowhere, so show a visible change with
-screenshots in the pull request. What will run on a server is undecided (`GOALS.md`, "Still open").
+build is a static export, used for checks and published from `main` to GitHub Pages
+(https://mylaalynea.github.io/my_lookbook/). A pull request has no preview, so show a visible change
+with screenshots in it. What will run on a server is undecided (`GOALS.md`, "Still open").
 
 ## iOS without a Mac
 
@@ -55,6 +56,8 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   routes and the React Compiler on.
 - The first render is pre-rendered: it reads no window size, color scheme, search params or
   suspended data. Read those after hydration, as `src/theme/useScheme.ts` does.
+- The published site sits under a path (`EXPO_BASE_URL`, set by `pages.yml`): link with the router and
+  `require` files, because an address written as `/file.png` breaks there.
 - The export builds only paths known at build time. A page for anything the user makes (an id, say)
   takes it as a search param, read after the first render.
 - A library that needs the DOM runs in an Expo DOM component, so iOS keeps the feature.

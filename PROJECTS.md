@@ -22,7 +22,7 @@ project on this repo. Plain agent sessions follow `AGENTS.md` alone.
   full head SHA. `reviewing` means wait. The app's "Codex Review Summary" comment is a separate
   review and never a sign-off.
 
-- PR preview: none. The repository is private and the site is hosted nowhere.
+- PR preview: none. https://mylaalynea.github.io/my_lookbook/ shows `main` only.
 
 - Waits for the person, besides the paths [Autoland](.agents/projects/autoland.md) lists: `package.json` scripts,
   `playwright.config.ts`, `jest.setup.ts`, `e2e/`, and `vendor/`.
