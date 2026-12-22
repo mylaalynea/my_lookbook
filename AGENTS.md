@@ -29,7 +29,7 @@ Run all of these before calling any task done. CI runs the same ones.
 
 ```sh
 yarn check                            # format, lint, typecheck, unit tests
-yarn export:web && yarn test:layout   # the exported site at iPhone sizes and one desktop size: every page, and the whole flow
+yarn export:web && yarn test:layout   # the exported site at iPhone sizes and three desktop heights: every page, and the whole flow
 yarn check:native                     # the iOS project and bundle; regenerates ios/
 ```
 
@@ -54,6 +54,8 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
 - The router runs every navigation in a transition; `src/navigation/transitions.ts` sets that before
   the router loads, so keep it the first import in `index.ts`. Keep `asyncRoutes` off, and typed
   routes and the React Compiler on.
+- A window can be any height: `useScreenRoom()` (`src/ui/`) says what a screen has between its margins
+  and its button, and `printWidth()` fits a print into it. Judge a new screen at 1280x620 and 1280x1440 too.
 - The first render is pre-rendered: it reads no window size, color scheme, search params or
   suspended data. Read those after hydration, as `src/theme/useScheme.ts` does.
 - The published site sits under a path (`EXPO_BASE_URL`, set by `pages.yml`): link with the router and

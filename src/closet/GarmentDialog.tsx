@@ -6,11 +6,15 @@ import { StoredPhoto } from '../photos/StoredPhoto';
 import { barePanel } from '../ui/barePanel';
 import { BrushDab } from '../ui/BrushDab';
 import { Notice } from '../ui/Notice';
-import { Print } from '../ui/Print';
+import { Print, printWidth } from '../ui/Print';
 import { Tag } from '../ui/Tag';
+import { useWindowHeight } from '../ui/windowHeight';
 import { spokenName, useGarment } from './garment';
 import { removeGarment, retakeGarment } from './readGarments';
 import { useClosetChange } from './useClosetChange';
+
+/** The tags under the print, and the space around both. */
+const AROUND_PRINT = 170;
 
 /** One garment, large, to photograph again or take out of the closet. */
 export function GarmentDialog({
@@ -24,6 +28,7 @@ export function GarmentDialog({
   readonly onOpenChange: (open: boolean) => void;
 }) {
   const garment = useGarment(garmentId);
+  const maxHeight = useWindowHeight() - AROUND_PRINT;
   const { busy, notice, change, close } = useClosetChange(onOpenChange);
   // Also while it fades out: by then the garment may be removed.
   const inert = busy || !open;
@@ -43,8 +48,13 @@ export function GarmentDialog({
         <Dialog.Title numberOfLines={1} style={styles.title}>
           {name}
         </Dialog.Title>
-        <View style={styles.print}>
-          <Print size="opened" tape tilt={-2}>
+        <View>
+          <Print
+            size="opened"
+            width={printWidth('opened', { drawn: 281, maxHeight })}
+            tape
+            tilt={-2}
+          >
             <StoredPhoto id={garment.photoId} accessibilityLabel={name} />
           </Print>
           {notice && (
@@ -72,7 +82,6 @@ export function GarmentDialog({
 const styles = StyleSheet.create({
   content: { padding: 0, alignItems: 'center', gap: 40 },
   title: { position: 'absolute', left: 60, right: 60, top: 40, opacity: 0 },
-  print: { width: 281 },
   close: { position: 'absolute', right: -21, top: -24 },
   // Over the photo's foot, so that the choices under it stay where they are.
   notice: { position: 'absolute', left: -12, right: -12, bottom: 10 },

@@ -13,23 +13,19 @@ interface Box {
 }
 
 /**
- * Makes the screen tall enough that nothing scrolls, so text below the fold is checked too and
- * text scrolled under the tab bar doesn't read as overlapping it.
+ * Scrolls the page to the given share of what is hidden below it. The window keeps its size, because
+ * the layout depends on it.
  */
-async function showEverything(page: Page): Promise<void> {
-  const hidden = await page.evaluate(() =>
-    Math.max(
-      0,
-      ...Array.from(document.querySelectorAll('*'))
-        .filter((box) => /auto|scroll/.test(getComputedStyle(box).overflowY))
-        .map((box) => box.scrollHeight - box.clientHeight),
-    ),
-  );
-  const size = page.viewportSize();
-  if (hidden > 0 && size) await page.setViewportSize({ ...size, height: size.height + hidden });
+async function scrollTo(page: Page, share: number): Promise<void> {
+  await page.evaluate((share) => {
+    for (const box of document.querySelectorAll('*')) {
+      if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+      box.scrollTop = share * (box.scrollHeight - box.clientHeight);
+    }
+  }, share);
 }
 
-/** Layout faults on the page as it is drawn now; empty when it fits. */
+/** Layout faults on the page as it is drawn and scrolled now; empty when it fits. */
 async function layoutFaults(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const faults: string[] = [];
@@ -37,6 +33,17 @@ async function layoutFaults(page: Page): Promise<string[]> {
     if (document.documentElement.scrollWidth > width) {
       faults.push(`page is ${document.documentElement.scrollWidth}px wide on a ${width}px screen`);
     }
+    const scrollerOf = (element: Element | null): Element | null => {
+      for (let box = element; box; box = box.parentElement) {
+        if (
+          /auto|scroll/.test(getComputedStyle(box).overflowY) &&
+          box.scrollHeight > box.clientHeight
+        ) {
+          return box;
+        }
+      }
+      return null;
+    };
     const boxes: Box[] = [];
     let textNodes = 0;
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -48,8 +55,17 @@ async function layoutFaults(page: Page): Promise<string[]> {
       range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
+      if (r.left < 0 || r.right > width + 0.5) faults.push(`"${text}" runs off the side`);
+      // What is scrolled out of view, wholly or in part, is checked at another scroll position.
+      const scroller = scrollerOf(parent);
+      const view = scroller?.getBoundingClientRect();
+      if (view && (r.top < view.top || r.bottom > view.bottom)) continue;
+      // A long label the person wrote ends in "…" after its last line; the lines after that don't show.
+      const cutsLines = getComputedStyle(parent).webkitLineClamp !== 'none';
+      const cutAfter = cutsLines ? parent.getBoundingClientRect().bottom : null;
       // One box per line, so a wrapped run of text beside a bold word isn't one big rectangle.
       for (const line of range.getClientRects()) {
+        if (cutAfter !== null && (line.top + line.bottom) / 2 >= cutAfter) continue;
         boxes.push({
           textNode: textNodes,
           onSheet: parent.closest('[role="dialog"]') !== null,
@@ -61,10 +77,11 @@ async function layoutFaults(page: Page): Promise<string[]> {
         });
       }
       textNodes++;
-      if (r.left < 0 || r.right > width + 0.5 || r.top < 0 || r.bottom > window.innerHeight + 0.5) {
+      if (r.top < 0 || r.bottom > window.innerHeight + 0.5) {
         faults.push(`"${text}" runs off the screen`);
       }
       if (
+        !cutsLines &&
         parent.scrollWidth > parent.clientWidth + 1 &&
         getComputedStyle(parent).overflow !== 'visible'
       ) {
@@ -89,9 +106,9 @@ async function layoutFaults(page: Page): Promise<string[]> {
 
 /** Waits for the whole page, scrolled parts included, to fit, and fails if it never does. */
 export async function expectFits(page: Page): Promise<void> {
-  const size = page.viewportSize();
-  await showEverything(page);
-  // Repeated, because a sheet slides in from below the screen.
-  await expect.poll(() => layoutFaults(page)).toEqual([]);
-  if (size) await page.setViewportSize(size);
+  for (const share of [0.5, 1, 0]) {
+    await scrollTo(page, share);
+    // Repeated, because a sheet slides in from below the screen.
+    await expect.poll(() => layoutFaults(page)).toEqual([]);
+  }
 }

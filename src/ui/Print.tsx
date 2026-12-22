@@ -5,6 +5,7 @@ import { brandColor } from '../brand/brand';
 import { IconDrawing, type IconName } from './Icon';
 import { Handwriting } from './parts/Handwriting';
 import { PrintFrame } from './parts/PrintFrame';
+import { clamp } from './screenRoom';
 
 /** Each size's frame, picture shape and tape, in the approved drawings' proportions. */
 const shapes = {
@@ -29,7 +30,36 @@ const shapes = {
 /** Where a small print's picture ends, for what is laid over its corner. */
 export const smallPictureCorner = { right: shapes.small.border, bottom: shapes.small.foot };
 
+/** Below this a large print's label is written as small as a medium one's: "Adventurous" is one word. */
+const NARROW = 160;
+
+/** Any narrower, even that no longer fits. */
+const LEAST_WIDTH = 130;
+
+/**
+ * How wide to draw a print: as in the drawings, or narrower where it would be taller than `maxHeight`.
+ * A label the person wrote may take a second line on a narrower one: `longLabel` leaves room for it.
+ */
+export function printWidth(
+  size: 'large' | 'opened',
+  {
+    drawn,
+    maxHeight,
+    longLabel = false,
+  }: { readonly drawn: number; readonly maxHeight: number; readonly longLabel?: boolean },
+): number {
+  const shape = shapes[size];
+  const foot = 'caption' in shape ? shape.caption.height : shape.foot;
+  const widthAt = (height: number) =>
+    (height - shape.border - foot) * shape.aspectRatio + 2 * shape.border;
+  if (widthAt(maxHeight) >= drawn) return drawn;
+  const secondLine = longLabel && 'caption' in shape ? shape.caption.fontSize * 1.15 : 0;
+  return clamp(widthAt(maxHeight - secondLine), LEAST_WIDTH, drawn);
+}
+
 type PrintProps = {
+  /** From `printWidth`. Otherwise it is as wide as its parent. */
+  readonly width?: number;
   /** Degrees, clockwise: 1 to 4 either way. */
   readonly tilt?: number;
   /** The picture. It fills its frame when styled `flex: 1`; with none, the frame is empty. */
@@ -61,10 +91,10 @@ type PrintProps = {
  * stops at 273 wide, in the middle.
  */
 export function Print(props: PrintProps) {
-  const { size, tilt, children } = props;
+  const { size, width = '100%', tilt, children } = props;
   const { border, aspectRatio } = shapes[size];
   return (
-    <View style={[styles.print, size === 'large' && styles.large]}>
+    <View style={[{ width }, size === 'large' && styles.large]}>
       <PrintFrame
         border={border}
         aspectRatio={aspectRatio}
@@ -72,7 +102,12 @@ export function Print(props: PrintProps) {
         picture={children}
         foot={
           props.size === 'large' || props.size === 'medium' ? (
-            <Caption size={props.size} label={props.label} labelIcon={props.labelIcon} />
+            <Caption
+              size={props.size}
+              narrow={props.width !== undefined && props.width < NARROW}
+              label={props.label}
+              labelIcon={props.labelIcon}
+            />
           ) : (
             <View style={{ height: shapes[props.size].foot }} />
           )
@@ -86,10 +121,12 @@ export function Print(props: PrintProps) {
 /** The frame's wider foot, with the label written on it. */
 function Caption({
   size,
+  narrow,
   label,
   labelIcon,
 }: {
   readonly size: 'large' | 'medium';
+  readonly narrow: boolean;
   readonly label?: string;
   readonly labelIcon?: IconName;
 }) {
@@ -106,7 +143,7 @@ function Caption({
     >
       {label && (
         <Handwriting
-          size={fontSize}
+          size={narrow ? shapes.medium.caption.fontSize : fontSize}
           color={brandColor('light', 'onPaper')}
           lines={2}
           style={styles.label}
@@ -123,8 +160,6 @@ function Caption({
 }
 
 const styles = StyleSheet.create({
-  // A parent that centers its children would otherwise shrink it to nothing.
-  print: { width: '100%' },
   large: { maxWidth: 273, alignSelf: 'center' },
   caption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   // On the web a label is otherwise never narrower than its longest word, such as a pasted link.

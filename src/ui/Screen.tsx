@@ -13,7 +13,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { grain, wash } from '../../assets/ui';
 import { useScheme } from '../theme/useScheme';
@@ -21,6 +20,8 @@ import { BrushDab } from './BrushDab';
 import { Art } from './parts/Art';
 import { MAX_SCRIPT_SCALE } from './parts/Handwriting';
 import { useBrandColor } from './parts/useBrandColor';
+import { ABOVE_FOOTER } from './screenRoom';
+import { useScreenRoom } from './useScreenRoom';
 
 interface ScreenProps {
   /** Words, or a `Wordmark`. */
@@ -28,8 +29,8 @@ interface ScreenProps {
   /** One or two sentences under the title. */
   readonly intro?: string;
   readonly onBack?: () => void;
-  /** Ends the wash higher on a screen without a title, for when little is above its card. */
-  readonly shortWash?: boolean;
+  /** How much higher than drawn the wash ends, when less is above the screen's card. */
+  readonly washRaised?: number;
   /** Stays at the bottom, or above the keyboard, while the rest scrolls: the screen's `BrushButton`. */
   readonly footer?: ReactNode;
   /** Starts 18 in from each side, as cards do; text and grids of prints go 8 further in. */
@@ -40,15 +41,12 @@ interface ScreenProps {
  * A whole screen: the wash and paper grain, the safe areas, and scrolling when it is too tall. A text
  * box goes last on the page: that is the part kept in view above the keyboard.
  */
-export function Screen({ title, intro, onBack, shortWash = false, footer, children }: ScreenProps) {
+export function Screen({ title, intro, onBack, washRaised = 0, footer, children }: ScreenProps) {
   const scheme = useScheme();
   const color = useBrandColor();
-  const insets = useSafeAreaInsets();
-  // The drawings leave this much for the status bar, which the web lacks.
-  const top = Math.max(insets.top, 56);
-  // Below the content. Only without a footer must it clear the home indicator itself.
-  const bottom = footer ? 16 : Math.max(insets.bottom, 16);
-  const footerMargin = Math.max(insets.bottom, 30);
+  const { top, footerMargin, belowPage } = useScreenRoom();
+  // Only without a footer must the content clear the home indicator itself.
+  const bottom = footer ? ABOVE_FOOTER : footerMargin;
   const { onScroll, onLayout, onContentSizeChange, washStyle, fadeStyle } = useScrollEffects();
   const { scroller, onContentResize } = useEndAboveKeyboard();
   return (
@@ -65,11 +63,11 @@ export function Screen({ title, intro, onBack, shortWash = false, footer, childr
           art={wash[scheme]}
           style={[
             styles.washPicture,
-            { top: washReach({ title, intro, onBack, shortWash }) - wash.light.height },
+            { top: washReach({ title, intro, onBack }) - washRaised - wash.light.height },
           ]}
         />
       </Animated.View>
-      <View style={styles.page}>
+      <View style={[styles.page, belowPage > 0 && styles.pageAsContent]}>
         <Animated.ScrollView
           ref={scroller}
           onScroll={onScroll}
@@ -131,6 +129,7 @@ export function Screen({ title, intro, onBack, shortWash = false, footer, childr
           {footer}
         </View>
       )}
+      {belowPage > 0 && <View style={[styles.belowPage, { height: belowPage }]} />}
     </KeyboardAvoidingView>
   );
 }
@@ -198,13 +197,8 @@ function useScrollEffects() {
 }
 
 /** How far down the wash reaches in the approved drawings, by what is at the top of the screen. */
-function washReach({
-  title,
-  intro,
-  onBack,
-  shortWash,
-}: Pick<ScreenProps, 'title' | 'intro' | 'onBack' | 'shortWash'>) {
-  if (title === undefined) return shortWash ? 360 : wash.light.height;
+function washReach({ title, intro, onBack }: Pick<ScreenProps, 'title' | 'intro' | 'onBack'>) {
+  if (title === undefined) return wash.light.height;
   if (typeof title === 'object') return onBack ? 410 : 460;
   return intro ? 410 : 360;
 }
@@ -216,6 +210,10 @@ const styles = StyleSheet.create({
   wash: { position: 'absolute', top: 0, left: 0, right: 0 },
   washPicture: { position: 'absolute', left: 0, width: '100%', height: wash.light.height },
   page: { flex: 1, marginBottom: -UNDER_FOOTER },
+  // As tall as its content asks, and the rest of the window up to `belowPage`.
+  pageAsContent: { flexBasis: 'auto' },
+  // Gives way to a page with more to show, before that page scrolls.
+  belowPage: { flexShrink: 1e6 },
   // Wider than any iPhone: only keeps a desktop window from stretching the screen.
   column: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   content: { flexGrow: 1 },

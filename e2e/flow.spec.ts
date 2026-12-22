@@ -38,6 +38,9 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   const words = page.getByRole('textbox', { name: 'Tell me, or send a picture' });
   await expect(button(page, 'Show me 3 looks')).toBeDisabled();
   await expectFits(page);
+  await expect(words).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Photos')).toBeInViewport({ ratio: 1 });
+  await expectEndsWithinTallestPhone(button(page, 'Show me 3 looks'));
   await words.fill('Rooftop dinner [fail bolder]');
   await button(page, 'Show me 3 looks').click();
 
@@ -49,6 +52,7 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   await expectFits(page);
   await expect(look(page, 'Adventurous')).toBeVisible();
   await expect(look(page, 'Bolder, failed')).toBeDisabled();
+  await expect(look(page, 'Adventurous')).toBeInViewport({ ratio: 0.8 });
   await expectFits(page);
 
   await button(page, 'Back').click();
@@ -64,6 +68,7 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   await expectFits(page);
   await page.reload();
   await expectDrawn(page, 'The look you picked');
+  await expect(button(page, 'See my lookbook')).toBeInViewport({ ratio: 1 });
   await button(page, 'See my lookbook').click();
 
   await expectDrawn(page, 'You in the bolder look');
@@ -107,6 +112,12 @@ test('adds an iPhone photo in HEIC, upright and in its own colors', async ({ pag
     })
     .toBe(true);
 });
+
+/** In a taller window the main button stays near what it is for. */
+async function expectEndsWithinTallestPhone(control: Locator): Promise<void> {
+  const box = (await control.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(956);
+}
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
