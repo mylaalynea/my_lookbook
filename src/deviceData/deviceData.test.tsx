@@ -12,9 +12,13 @@ import {
   type Look,
   type LookRequest,
 } from '../looks/lookRequest';
+import { resumeLooks } from '../looks/looks';
 import { personStore, usePerson } from '../person/person';
 import type { RecordOf } from '../records/recordStore';
 import { renderScreen } from '../testing/renderScreen';
+
+// The records here have no photos, so the work left in them would fail.
+jest.mock('../looks/looks', () => ({ resumeLooks: jest.fn() }));
 
 const garment = (id: string, addedAt: number) => ({
   id,
@@ -128,4 +132,11 @@ describe('records in a screen', () => {
     await act(() => router.replace('/'));
     expect(shown('closet')).toEqual(['a', 'b']);
   });
+});
+
+it('resumes unfinished looks once, when the app opens', async () => {
+  jest.mocked(resumeLooks).mockClear();
+  await renderScreen(<Everything />);
+  await act(() => router.replace('/elsewhere'));
+  expect(resumeLooks).toHaveBeenCalledTimes(1);
 });

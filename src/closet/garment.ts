@@ -3,7 +3,7 @@ import { useQuery } from '@data-client/react';
 
 import type { GarmentDescription } from '../ai/contract';
 import type { PhotoId } from '../photos/photo';
-import { recordStore } from '../records/recordStore';
+import { recordStore, type RecordOf } from '../records/recordStore';
 
 /** What the AI made of the garment's photo. */
 export type GarmentReading =
@@ -23,9 +23,12 @@ export class Garment extends Entity {
 
 export const garmentStore = recordStore(Garment);
 
-const queryCloset = new Query(new All(Garment), (garments) =>
-  [...garments].sort((a, b) => a.addedAt - b.addedAt),
-);
+/** Sorts garments into the closet's order. */
+export function oldestFirst(a: RecordOf<Garment>, b: RecordOf<Garment>): number {
+  return a.addedAt - b.addedAt;
+}
+
+const queryCloset = new Query(new All(Garment), (garments) => [...garments].sort(oldestFirst));
 
 /** Every garment, oldest first. */
 export function useCloset(): readonly Garment[] {

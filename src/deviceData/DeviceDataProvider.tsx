@@ -1,9 +1,10 @@
 import { DataProvider, GCPolicy, getDefaultManagers } from '@data-client/react';
 import { useState, type PropsWithChildren } from 'react';
 
+import { ResumeLooksManager } from '../looks/ResumeLooksManager';
 import { RecordsManager } from './RecordsManager';
 
-const managers = () => [new RecordsManager(), ...getDefaultManagers()];
+const managers = () => [new RecordsManager(), new ResumeLooksManager(), ...getDefaultManagers()];
 
 /** Data Client for the whole app, fed by the records on the device. */
 export function DeviceDataProvider({ children }: PropsWithChildren) {
