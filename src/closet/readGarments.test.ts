@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import type { DescribeGarment } from '../ai/contract';
 import { garmentStore, oldestFirst } from './garment';
-import { addGarments, readGarments } from './readGarments';
+import { addGarments, readGarments, resumeReading } from './readGarments';
 
 const mockDescribe = jest.fn<DescribeGarment>();
 
@@ -65,5 +65,16 @@ describe('readGarments', () => {
     await readGarments();
     expect(statuses()).toEqual(['read', 'read']);
     expect(mockDescribe.mock.calls.map(([job]) => job.jobId)).toEqual([closet()[0]!.id]);
+  });
+});
+
+describe('resumeReading', () => {
+  it('reads what was still waiting, and leaves a failed garment alone', async () => {
+    const garment = { photoId: 'p', addedAt: 1 };
+    garmentStore.put({ ...garment, id: 'waiting', reading: { status: 'waiting' } });
+    garmentStore.put({ ...garment, id: 'failed', reading: { status: 'failed' } });
+    await resumeReading();
+    expect(mockDescribe.mock.calls.map(([job]) => job.jobId)).toEqual(['waiting']);
+    expect(garmentStore.get('waiting')?.reading.status).toBe('read');
   });
 });

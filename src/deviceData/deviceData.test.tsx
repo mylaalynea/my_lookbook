@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Text } from 'react-native';
 
 import { garmentStore, useCloset } from '../closet/garment';
+import { resumeReading } from '../closet/readGarments';
 import {
   lookRequestStore,
   requestTitle,
@@ -19,6 +20,7 @@ import { renderScreen } from '../testing/renderScreen';
 
 // The records here have no photos, so the work left in them would fail.
 jest.mock('../looks/looks', () => ({ resumeLooks: jest.fn() }));
+jest.mock('../closet/readGarments', () => ({ resumeReading: jest.fn() }));
 
 const garment = (id: string, addedAt: number) => ({
   id,
@@ -134,9 +136,11 @@ describe('records in a screen', () => {
   });
 });
 
-it('resumes unfinished looks once, when the app opens', async () => {
+it('resumes unread clothes and unfinished looks once, when the app opens', async () => {
+  jest.mocked(resumeReading).mockClear();
   jest.mocked(resumeLooks).mockClear();
   await renderScreen(<Everything />);
   await act(() => router.replace('/elsewhere'));
+  expect(resumeReading).toHaveBeenCalledTimes(1);
   expect(resumeLooks).toHaveBeenCalledTimes(1);
 });

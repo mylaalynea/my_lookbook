@@ -1,7 +1,7 @@
 import { Endpoint } from '@data-client/endpoint';
 import { useDLE } from '@data-client/react';
 import { Image, type ImageStyle } from 'expo-image';
-import type { StyleProp } from 'react-native';
+import { type StyleProp, StyleSheet } from 'react-native';
 
 import type { PhotoId, PhotoUri } from './photo';
 import { locatePhoto } from './photoStore';
@@ -20,14 +20,14 @@ const getPhotoUri = new Endpoint(
   { name: 'getPhotoUri', dataExpiryLength: Infinity },
 );
 
-/** One kept photo, filling its frame; the frame is empty until the photo arrives. */
+/** One kept photo, filling its frame unless `style` sizes it; the frame is empty until it arrives. */
 export function StoredPhoto({
   id,
-  style,
+  style = styles.fill,
   accessibilityLabel,
 }: {
   id: PhotoId;
-  style: StyleProp<ImageStyle>;
+  style?: StyleProp<ImageStyle>;
   accessibilityLabel: string;
 }) {
   const { data: uri } = useDLE(getPhotoUri, id);
@@ -44,3 +44,5 @@ export function StoredPhoto({
     />
   );
 }
+
+const styles = StyleSheet.create({ fill: { flex: 1, width: '100%' } });

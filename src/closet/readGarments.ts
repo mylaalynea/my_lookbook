@@ -29,11 +29,19 @@ export async function addGarments(photos: readonly PhotoUri[]): Promise<void> {
  * all are done; one that can't be read is marked `failed`, and doesn't reject.
  */
 export async function readGarments(): Promise<void> {
-  const unread = garmentStore
-    .all()
-    .filter((garment) => garment.reading.status !== 'read')
-    .sort(oldestFirst);
-  await Promise.all(unread.map((garment) => singleFlight(garment.id, () => readGarment(garment))));
+  await readThose(({ reading }) => reading.status !== 'read');
+}
+
+/** Goes on with the reading that was under way when the app last closed. Retries no failed one. */
+export async function resumeReading(): Promise<void> {
+  await readThose(({ reading }) => reading.status === 'waiting');
+}
+
+async function readThose(isMeant: (garment: RecordOf<Garment>) => boolean): Promise<void> {
+  const garments = garmentStore.all().filter(isMeant).sort(oldestFirst);
+  await Promise.all(
+    garments.map((garment) => singleFlight(garment.id, () => readGarment(garment))),
+  );
 }
 
 /** Every garment the AI has read, as it is sent to the AI again, oldest first. */
