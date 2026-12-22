@@ -68,8 +68,9 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
 - Brand: the name, colors (in OKLCH) and font are written only in `src/brand/brand.ts`, and the
   logo's shape in `src/brand/`; `src/theme/webFonts.ts` imports that font's files. Everything else reads them there or uses a Silk token. The
   slug, URL scheme and bundle identifier in `app.config.ts` never change.
-- The PNGs in `assets/` and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
+- The PNGs in `assets/` (not `assets/ui/`) and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
   after changing the brand, and never edit the PNGs by hand.
+- The approved drawings (linked from the plans in `docs/plans/`) win over the UI rules below and over Silk's own look.
 - UI rules: explanations live in tooltips (a tap on a phone), not text blocks; a control that does
   nothing right now is shown disabled; icons over text labels; each area of a screen has one way to
   change what it shows; motion is springs, and gestures run on the UI thread.

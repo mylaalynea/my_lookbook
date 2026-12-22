@@ -1052,6 +1052,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@data-client/endpoint@npm:^0.19.3":
+  version: 0.19.3
+  resolution: "@data-client/endpoint@npm:0.19.3"
+  dependencies:
+    "@babel/runtime": "npm:^7.20.0 || ^8.0.0"
+  bin:
+    data-client-skills: ./bin/data-client-skills.mjs
+  checksum: 10c0/24f3efca33b17637a35b03324ff4f541597c1973c381c519ddeae243ffebd569e0d4cdab703df57dc1691d354f4ce67e26b94dae9d362270f23a48a04053160c
+  languageName: node
+  linkType: hard
+
 "@data-client/normalizr@npm:^0.19.2":
   version: 0.19.2
   resolution: "@data-client/normalizr@npm:0.19.2"
@@ -1410,10 +1421,24 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@expo-google-fonts/figtree@npm:^0.4.1":
+  version: 0.4.1
+  resolution: "@expo-google-fonts/figtree@npm:0.4.1"
+  checksum: 10c0/69678fafe3b0ab82380e038cc68bd39dfa6f6b5f3272e8093d503522b85123357377151747f1abf8192f1a84d15b17ec241293e85606d3f47df4dfcbdabc46d8
+  languageName: node
+  linkType: hard
+
 "@expo-google-fonts/inter@npm:^0.4.2":
   version: 0.4.3
   resolution: "@expo-google-fonts/inter@npm:0.4.3"
   checksum: 10c0/93851ba000269d82ac816619f7f21add0fd390bcb00564cf67847084cdd13f800020a6a883477ba1510e52758e3c49f4f6d4ab568190bb8d54c97d370dfda539
+  languageName: node
+  linkType: hard
+
+"@expo-google-fonts/vujahday-script@npm:^0.4.2":
+  version: 0.4.2
+  resolution: "@expo-google-fonts/vujahday-script@npm:0.4.2"
+  checksum: 10c0/7e747c597a09ce89279fa4fbbf8951e3f1cda0aa031b428e697eb97c681c39aa3f2950f2c05ac9350713ca2607c6138499327be9b6fc5a93dd83f6c31700b610
   languageName: node
   linkType: hard
 
@@ -4347,6 +4372,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"await-lock@npm:^2.2.2":
+  version: 2.2.2
+  resolution: "await-lock@npm:2.2.2"
+  checksum: 10c0/bedf00dad44c6325a655bf3bd523ab9e1ce41023da6a8c379990c76ac1d942ac7e5301627ab84ba37917ab5247506ba429b7f6e4bf77074093f255571b9ad5ee
+  languageName: node
+  linkType: hard
+
 "babel-jest@npm:30.5.2, babel-jest@npm:^30.0.0":
   version: 30.5.2
   resolution: "babel-jest@npm:30.5.2"
@@ -6150,6 +6182,56 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-image-loader@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-image-loader@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/3a1eb188f53dc60006fa35b92214967bd1415af406df865d39e9dcf5f7017ed033bbec6703f6082004b815b242559baf8db36e7d319246283052f4786ef4b1a3
+  languageName: node
+  linkType: hard
+
+"expo-image-manipulator@npm:~58.0.16":
+  version: 58.0.16
+  resolution: "expo-image-manipulator@npm:58.0.16"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/2f0a67655b809bd607c16027a1663b963b10f3c9208ea8c930d67b3bb0a93729f8933bc0b744252369d0acf4f42d625bce933edbf9b43af5dc4113e3daf6a625
+  languageName: node
+  linkType: hard
+
+"expo-image-picker@npm:~58.0.10":
+  version: 58.0.10
+  resolution: "expo-image-picker@npm:58.0.10"
+  dependencies:
+    expo-image-loader: "npm:~58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/ecd4d29bc87bf03d278185e5746ab943cd36600b425a8d57e40bac5dd56039f35c9c240ff6dc880500b7140218d98d58aac2a82f0b920acd5bf970c826f33386
+  languageName: node
+  linkType: hard
+
+"expo-image@npm:~58.0.19":
+  version: 58.0.19
+  resolution: "expo-image@npm:58.0.19"
+  dependencies:
+    sf-symbols-typescript: "npm:^2.2.0"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+    react-native-web: "*"
+  peerDependenciesMeta:
+    react-native-web:
+      optional: true
+  checksum: 10c0/52c1f2c6c5910bfa2973b66c7cb4ca15d19c4bb07ed2596b739ba6f6407cd753ceb28057881dc0bf6ed58d4da7ae7879c620166122bd321727310f745598a35a
+  languageName: node
+  linkType: hard
+
 "expo-keep-awake@npm:~58.0.4":
   version: 58.0.4
   resolution: "expo-keep-awake@npm:58.0.4"
@@ -6336,6 +6418,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"expo-sqlite@npm:~58.0.19":
+  version: 58.0.19
+  resolution: "expo-sqlite@npm:58.0.19"
+  dependencies:
+    await-lock: "npm:^2.2.2"
+  peerDependencies:
+    expo: "*"
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/9e4aa612c0b63003ca8244e1907fc830b710f064d182c7e3978ad3702eb19a8cceb8cf60fedb373be73358a2851200707073211a6266805a22ea269bf42d4dd2
+  languageName: node
+  linkType: hard
+
 "expo-status-bar@npm:^58.0.6":
   version: 58.0.6
   resolution: "expo-status-bar@npm:58.0.6"
@@ -6361,6 +6456,15 @@ __metadata:
     react-native-web:
       optional: true
   checksum: 10c0/d09de8e33c5c7324199316edf486de9fede527281e28f82435cf288a3b8252deeea9b5b79c563d155791b87b644c3715279444bd605b6f385863e344ac7e003e
+  languageName: node
+  linkType: hard
+
+"expo-video-thumbnails@npm:~58.0.3":
+  version: 58.0.3
+  resolution: "expo-video-thumbnails@npm:58.0.3"
+  peerDependencies:
+    expo: "*"
+  checksum: 10c0/bfb7aa0797d281b7a0ef060c3e664c14ce1453dbecb2f27719fe021149814013190f9897dec6c3d3bde59e178ba637d59f66462834de64adafc5d4e576a0310e
   languageName: node
   linkType: hard
 
@@ -6425,6 +6529,13 @@ __metadata:
   version: 3.1.3
   resolution: "exponential-backoff@npm:3.1.3"
   checksum: 10c0/77e3ae682b7b1f4972f563c6dbcd2b0d54ac679e62d5d32f3e5085feba20483cf28bd505543f520e287a56d4d55a28d7874299941faf637e779a1aa5994d1267
+  languageName: node
+  linkType: hard
+
+"fake-indexeddb@npm:^6.2.9":
+  version: 6.2.9
+  resolution: "fake-indexeddb@npm:6.2.9"
+  checksum: 10c0/28b69dca08edab0f1fb1935f38f3d92e7d1639e2c0dc222a394c232c8709889e22a8308d970893f59a90c5a48964d1c68da48ec4ad3831c5fba8e8a9a185d928
   languageName: node
   linkType: hard
 
@@ -9280,9 +9391,12 @@ __metadata:
   resolution: "my-lookbook@workspace:."
   dependencies:
     "@babel/core": "npm:^7.29.0"
+    "@data-client/endpoint": "npm:^0.19.3"
     "@data-client/react": "npm:^0.19.2"
     "@data-client/test": "npm:^0.19.0"
+    "@expo-google-fonts/figtree": "npm:^0.4.1"
     "@expo-google-fonts/inter": "npm:^0.4.2"
+    "@expo-google-fonts/vujahday-script": "npm:^0.4.2"
     "@jest/globals": "npm:^30.5.2"
     "@playwright/test": "npm:^1.65.2"
     "@react-native/jest-preset": "npm:^0.88.2"
@@ -9296,11 +9410,18 @@ __metadata:
     eslint-config-expo: "npm:^58.0.4"
     expo: "npm:~58.1.1"
     expo-constants: "npm:~58.0.16"
+    expo-file-system: "npm:~58.0.18"
     expo-font: "npm:~58.0.12"
+    expo-image: "npm:~58.0.19"
+    expo-image-manipulator: "npm:~58.0.16"
+    expo-image-picker: "npm:~58.0.10"
     expo-linking: "npm:~58.0.17"
     expo-router: "npm:~58.0.34"
     expo-splash-screen: "npm:~58.0.15"
+    expo-sqlite: "npm:~58.0.19"
     expo-system-ui: "npm:~58.0.7"
+    expo-video-thumbnails: "npm:~58.0.3"
+    fake-indexeddb: "npm:^6.2.9"
     jest: "npm:^30.5.2"
     jest-expo: "npm:^58.0.16"
     prettier: "npm:^3.10.2"
@@ -10793,7 +10914,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"sf-symbols-typescript@npm:^2.1.0":
+"sf-symbols-typescript@npm:^2.1.0, sf-symbols-typescript@npm:^2.2.0":
   version: 2.2.0
   resolution: "sf-symbols-typescript@npm:2.2.0"
   checksum: 10c0/3f3bbf33aaad19e619d6f169899b39e9fe9c5fd21f0d6d511100e36887606ad349109ddc6ff82933f2b8cbf437dd7105c2ae6b0059b291dc47f143b30c2074cc
