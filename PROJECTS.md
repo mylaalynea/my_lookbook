@@ -9,7 +9,7 @@ project on this repo. Plain agent sessions follow `AGENTS.md` alone.
 
 ## This repository
 
-- Repository: `ntucker/my_lookbook`, default branch `main`.
+- Repository: `mylaalynea/my_lookbook`, default branch `main`.
 
 - Required checks: `checks`, `ios`, `layout`, `Cursor Bugbot`.
 
