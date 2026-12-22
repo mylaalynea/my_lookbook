@@ -1,0 +1,132 @@
+import { expect, test, type FileChooser, type Page } from '@playwright/test';
+import { Resvg } from '@resvg/resvg-js';
+
+import { expectFits } from './fits';
+
+/**
+ * After a file picker opens, Chromium can hold back every `canvas.toBlob()` for a second, on an empty
+ * page too. A film takes 24 of them, one after another, and six photos 12.
+ */
+const SLOW_PICTURES = { timeout: 40_000 };
+
+/** The whole app once, from an empty phone to a saved look, with the placeholder AI. */
+test('films, adds clothes, asks, retries a look and finds it saved', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+
+  await page.goto('/');
+  const film = button(page, 'Film my video');
+  await expect(film).toBeVisible();
+  await expectFits(page);
+  await chooseFiles(page, () => film.click(), 'src/capture/fixtures/turn.webm');
+
+  await expect(button(page, 'That’s my closet')).toBeDisabled(SLOW_PICTURES);
+  await expectFits(page);
+  await button(page, 'Add more').click();
+  await expect(button(page, 'Photos')).toBeVisible();
+  await expectFits(page);
+  await chooseFiles(page, () => button(page, 'Photos').click(), clothes(6));
+  await expect(garments(page)).toHaveCount(6, SLOW_PICTURES);
+  await expect(button(page, 'Photos')).toBeHidden();
+  await expectFits(page);
+  await button(page, 'That’s my closet').click();
+
+  const words = page.getByRole('textbox', { name: 'Tell me, or send a picture' });
+  await expect(button(page, 'Show me 3 looks')).toBeDisabled();
+  await expectFits(page);
+  await words.fill('Rooftop dinner [fail bolder]');
+  await button(page, 'Show me 3 looks').click();
+
+  await expect(look(page, 'Safe, developing')).toBeVisible();
+  await expect(button(page, 'Choose this one')).toBeDisabled();
+  await expectFits(page);
+  await expect(look(page, 'Safe')).toBeVisible();
+  await expect(look(page, 'Adventurous')).toBeVisible();
+  await look(page, 'Bolder, failed').click();
+  await expect(button(page, 'Choose this one')).toBeDisabled();
+  await expectFits(page);
+  await button(page, 'Try the Bolder look again').click();
+  await expect(look(page, 'Bolder')).toBeVisible();
+  await expectDrawn(page, 'Bolder look');
+  await expectFits(page);
+  await button(page, 'Choose this one').click();
+
+  await expectDrawn(page, 'The look you picked');
+  await expectFits(page);
+  await page.reload();
+  await expectDrawn(page, 'The look you picked');
+  await button(page, 'See my lookbook').click();
+
+  await expectDrawn(page, 'You in the bolder look');
+  await expect(
+    page.getByText('Rooftop dinner [fail bolder]').filter({ visible: true }),
+  ).toBeVisible();
+  await expectFits(page);
+  await button(page, 'Ask for a new look').click();
+
+  await expect(words).toHaveValue('');
+  await button(page, 'Closet').click();
+  await expect(garments(page)).toHaveCount(6);
+  await expectFits(page);
+  await button(page, 'Add clothes').click();
+  await chooseFiles(page, () => button(page, 'Photos').click(), clothes(1));
+  await expect(garments(page)).toHaveCount(7, SLOW_PICTURES);
+  await expect(button(page, 'Photos')).toBeHidden();
+  await expectFits(page);
+  expect(errors).toEqual([]);
+});
+
+function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true });
+}
+
+/** A small print on the pick screen, named by its mood and what became of it. */
+function look(page: Page, name: string) {
+  return page.getByRole('radio', { name, exact: true });
+}
+
+/** The closet's prints, once the placeholder has said what is on them. */
+function garments(page: Page) {
+  return page.getByRole('img', { name: /^placeholder / });
+}
+
+/** An `<img>` counts as visible with its file missing, so this waits for the picture itself. */
+async function expectDrawn(page: Page, name: string): Promise<void> {
+  const picture = page.getByRole('img', { name, exact: true });
+  await expect(picture).toBeVisible();
+  await expect
+    .poll(() =>
+      picture.evaluate((element) => {
+        const image = element.querySelector('img') ?? element;
+        return image instanceof HTMLImageElement ? image.naturalWidth : 0;
+      }),
+    )
+    .toBeGreaterThan(0);
+}
+
+async function chooseFiles(
+  page: Page,
+  open: () => Promise<void>,
+  files: Parameters<FileChooser['setFiles']>[0],
+): Promise<void> {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open()]);
+  await chooser.setFiles(files);
+  // Often ends the slow spell that SLOW_PICTURES allows for.
+  await page.mouse.move(0, 0);
+}
+
+/** Photos of one plain color each, wide enough for the placeholder to read. */
+function clothes(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    name: `garment-${index}.png`,
+    mimeType: 'image/png',
+    buffer: new Resvg(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400">
+        <rect width="300" height="400" fill="hsl(${index * 60}, 60%, 60%)" />
+      </svg>`,
+    )
+      .render()
+      .asPng(),
+  }));
+}

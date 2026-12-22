@@ -28,7 +28,7 @@ Run all of these before calling any task done. CI runs the same ones.
 
 ```sh
 yarn check                            # format, lint, typecheck, unit tests
-yarn export:web && yarn test:layout   # the exported site at iPhone sizes and one desktop size, dark and light
+yarn export:web && yarn test:layout   # the exported site at iPhone sizes and one desktop size: every page, and the whole flow
 yarn check:native                     # the iOS project and bundle; regenerates ios/
 ```
 
@@ -65,8 +65,8 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
 - UI: Silk (`@reactive/silk-native`), from tarballs in `vendor/` until it is on npm; rebuild them
   with `scripts/vendor-silk.sh <reactive/silk checkout>`. Use Silk's components and theme tokens rather than hand-styled
   views.
-- Brand: the name, colors (in OKLCH) and font are written only in `src/brand/brand.ts`, and the
-  logo's shape in `src/brand/`; `src/theme/webFonts.ts` imports that font's files. Everything else reads them there or uses a Silk token. The
+- Brand: the name, colors (in OKLCH) and the two fonts are written only in `src/brand/brand.ts`, and the
+  logo's shape in `src/brand/`; `src/theme/webFonts.ts` imports those fonts' files. Everything else reads them there or uses a Silk token. The
   slug, URL scheme and bundle identifier in `app.config.ts` never change.
 - The PNGs in `assets/` (not `assets/ui/`) and `docs/brand/` are drawn by `yarn icons` from `src/brand/`: rerun it
   after changing the brand, and never edit the PNGs by hand.
@@ -74,7 +74,34 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
 - UI rules: explanations live in tooltips (a tap on a phone), not text blocks; a control that does
   nothing right now is shown disabled; icons over text labels; each area of a screen has one way to
   change what it shows; motion is springs, and gestures run on the UI thread.
+- AI: call it only through `src/ai/ai.ts`, the one file that names an implementation. Each
+  implementation passes the tests in `src/ai/contractTests.ts`. While it is the placeholder, words
+  such as `[fail bolder]` or `[slow]` in a request bring up failures and waits (`src/ai/placeholder/work.ts`).
+- Records (`src/records/`) are the only lasting state: change one with its store's `update`, and
+  read it in React with its feature's hook, such as `useCloset`. Never change an Entity's
+  `static key`, and give a new field a fallback: the person's saved records don't have it.
+- Photos: records hold the id that `savePhoto` returns, never an address, and `StoredPhoto` draws it.
+  Don't delete photos or records: saved looks point to them.
+- In a component, write `onPress={() => void start()}` for an async handler, not `onPress={start}`.
+  After awaited work, navigate only if `useNavigation().isFocused()`: the person may have left.
+- An image in `assets/` needs a file without `@2x` or `@3x` in its name: with only those, web gets a
+  404 and Jest can't find it.
 - Tests sit beside the code and import `describe`, `it` and `expect` from `@jest/globals`.
+
+## Test traps
+
+- `renderScreen(element, { url })` in `src/testing/` gives a screen all it needs and turns on fake
+  timers. Put records in before the call, or inside `act()`. `src/looks/testing/chosenRequest.ts`
+  builds a request with its outfits chosen. Use a new request id per test: `singleFlight` keeps
+  unfinished work under the old one.
+- In Jest, Expo replaces `fetch`, `structuredClone` and `URL.createObjectURL` with versions that
+  can't handle a `Blob`. Put Node's back with `runInThisContext`, as `src/photos/photoStore.test.ts`
+  does.
+- Jest's `transformIgnorePatterns` must let `standard-navigation` through, or no test can import
+  `expo-router`.
+- A callback parameter named `use` fails lint, which takes it for React's `use`.
+- In the browser checks, saving pictures is slow after a file picker opens (`e2e/flow.spec.ts` says
+  why). That is the browser, not the app.
 
 When you work out a non-obvious procedure or trap, write it down briefly in the same task: in this
 file, or where its topic lives with a link from here.

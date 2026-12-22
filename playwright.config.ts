@@ -1,13 +1,16 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * The layout check: opens the exported site (`yarn export:web` first) in a
- * real browser at iPhone sizes, and at one desktop size, in both color schemes.
+ * The browser checks: open the exported site (`yarn export:web` first) in a real browser at iPhone
+ * sizes, and at one desktop size. `layout.spec.ts` opens every page, empty, in both color schemes;
+ * `flow.spec.ts` uses the app from an empty phone to a saved look.
  */
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
   reporter: process.env.CI ? 'github' : 'list',
+  // A look takes the placeholder AI up to 4.5 seconds.
+  expect: { timeout: 15_000 },
   use: {
     baseURL: 'http://localhost:8123',
     // A machine with its own Chromium (not Playwright's download) names it here.
