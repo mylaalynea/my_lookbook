@@ -1,34 +1,153 @@
-import { beforeEach, describe, expect, it } from '@jest/globals';
-import { screen } from '@testing-library/react-native';
+import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
+import type { Captured } from '../capture/capture';
 import { garmentStore } from '../closet/garment';
 import { personStore } from '../person/person';
 import { renderScreen } from '../testing/renderScreen';
 import { AskScreen } from './AskScreen';
 
+const mockCapture = {
+  takePhoto: jest.fn<() => Promise<Captured>>(),
+  choosePhotos: jest.fn<(options: { multiple: boolean }) => Promise<Captured>>(),
+};
+jest.mock('../capture/capture', () => ({
+  ...jest.requireActual<typeof import('../capture/capture')>('../capture/capture'),
+  takePhoto: () => mockCapture.takePhoto(),
+  choosePhotos: (options: { multiple: boolean }) => mockCapture.choosePhotos(options),
+}));
+const mockAskForLooks = jest.fn<typeof import('./looks').askForLooks>();
+jest.mock('./looks', () => ({
+  resumeLooks: () => {},
+  askForLooks: (...idea: Parameters<typeof mockAskForLooks>) => mockAskForLooks(...idea),
+}));
+
 const person = { id: 'me', stillIds: ['s1'], filmedAt: 1 } as const;
 const garment = { id: 'a', photoId: 'p', addedAt: 1, reading: { status: 'waiting' } } as const;
 
-beforeEach(() => localStorage.clear());
+const taken = (...photos: string[]): Captured => ({ status: 'taken', photos, unreadable: 0 });
+const button = (name: string) => screen.getByRole('button', { name });
+const press = (name: string) => fireEvent.press(button(name));
+const textBox = () => screen.getByLabelText('Tell me, or send a picture');
+const type = (words: string) => fireEvent.changeText(textBox(), words);
+const picture = () => screen.queryByLabelText('Your picture');
 
-describe('AskScreen', () => {
+beforeEach(() => {
+  localStorage.clear();
+  mockCapture.takePhoto.mockReset();
+  mockCapture.choosePhotos.mockReset();
+  mockAskForLooks.mockReset().mockResolvedValue('r1');
+});
+
+describe('during setup', () => {
   it('leads to filming when there is no person', async () => {
     garmentStore.put(garment);
-    const { getPathname } = await renderScreen(<AskScreen />);
-    expect(getPathname()).toBe('/film');
+    await renderScreen(<AskScreen />);
+    expect(screen).toHavePathname('/film');
   });
 
   it('leads to adding clothes when there are none', async () => {
     personStore.put(person);
-    const { getPathname } = await renderScreen(<AskScreen />);
-    expect(getPathname()).toBe('/clothes');
+    await renderScreen(<AskScreen />);
+    expect(screen).toHavePathname('/clothes');
   });
+});
 
-  it('stays when setup is done', async () => {
+describe('after setup', () => {
+  beforeEach(async () => {
     personStore.put(person);
     garmentStore.put(garment);
-    const { getPathname } = await renderScreen(<AskScreen />);
-    expect(getPathname()).toBe('/');
-    expect(screen.getByText('AskScreen: 1 garments')).toBeTruthy();
+    await renderScreen(<AskScreen />);
+  });
+
+  it('does not ask with neither words nor a picture', async () => {
+    expect(button('Show me 3 looks')).toBeDisabled();
+    await type('  \n');
+    expect(button('Show me 3 looks')).toBeDisabled();
+  });
+
+  it('asks with words only, opens the new request, and starts the next ask empty', async () => {
+    await type(' Rooftop dinner ');
+    await press('Show me 3 looks');
+    expect(mockAskForLooks.mock.calls).toEqual([[{ words: 'Rooftop dinner', picture: null }]]);
+    expect(screen).toHavePathnameWithParams('/looks?request=r1');
+    await act(() => router.back());
+    expect(textBox()).toHaveDisplayValue('');
+  });
+
+  it('asks with a picture only', async () => {
+    mockCapture.takePhoto.mockResolvedValue(taken('file:dress.jpg'));
+    await press('Camera');
+    expect(picture()).toBeTruthy();
+    await press('Show me 3 looks');
+    expect(mockAskForLooks.mock.calls).toEqual([[{ words: '', picture: 'file:dress.jpg' }]]);
+  });
+
+  it('keeps one picture: a new one replaces it, and it can be removed', async () => {
+    mockCapture.takePhoto.mockResolvedValue(taken('file:old.jpg'));
+    mockCapture.choosePhotos.mockResolvedValue(taken('file:new.jpg'));
+    await press('Camera');
+    await press('Photos');
+    expect(mockCapture.choosePhotos).toHaveBeenCalledWith({ multiple: false });
+    expect(picture()).toHaveProp('source', [{ uri: 'file:new.jpg' }]);
+    await press('Remove the picture');
+    expect(picture()).toBeNull();
+    expect(button('Show me 3 looks')).toBeDisabled();
+  });
+
+  it('keeps the picture when choosing another is canceled', async () => {
+    mockCapture.choosePhotos.mockResolvedValueOnce(taken('file:dress.jpg'));
+    mockCapture.choosePhotos.mockResolvedValueOnce({ status: 'canceled' });
+    await press('Photos');
+    await press('Photos');
+    expect(picture()).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says what to do when the camera is refused, until a picture is added', async () => {
+    mockCapture.takePhoto.mockResolvedValue({ status: 'blocked' });
+    mockCapture.choosePhotos.mockResolvedValue(taken('file:dress.jpg'));
+    await press('Camera');
+    expect(screen.getByRole('alert')).toHaveTextContent(/can't use the camera/);
+    await press('Photos');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the words and says so when the request can not be saved', async () => {
+    jest.spyOn(console, 'error').mockReturnValueOnce(undefined);
+    mockAskForLooks.mockRejectedValue(new Error('disk full'));
+    await type('Rooftop dinner');
+    await press('Show me 3 looks');
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn't be saved/);
+    expect(screen).toHavePathname('/');
+    expect(textBox()).toHaveDisplayValue('Rooftop dinner');
+    expect(button('Show me 3 looks')).toBeEnabled();
+  });
+
+  it('takes nothing else in while the request is being saved', async () => {
+    mockCapture.takePhoto.mockResolvedValue(taken('file:dress.jpg'));
+    mockAskForLooks.mockReturnValue(new Promise(() => {}));
+    await press('Camera');
+    await press('Show me 3 looks');
+    await press('Show me 3 looks');
+    expect(mockAskForLooks).toHaveBeenCalledTimes(1);
+    for (const each of screen.getAllByRole('button')) expect(each).toBeDisabled();
+    expect(textBox()).toBeDisabled();
+  });
+
+  it('waits for the picture that is being added', async () => {
+    mockCapture.choosePhotos.mockReturnValue(new Promise(() => {}));
+    await type('Something like this');
+    await press('Photos');
+    expect(button('Show me 3 looks')).toBeDisabled();
+  });
+
+  it.each([
+    ['Lookbook', '/lookbook'],
+    ['Closet', '/closet'],
+  ])('opens %s', async (tag, path) => {
+    await press(tag);
+    expect(screen).toHavePathname(path);
   });
 });
