@@ -1,6 +1,6 @@
 # Contributing with Claude
 
-Agents in a Claude project on claude.ai can take a change to `ntucker/my_lookbook` from idea to merged
+Agents in a Claude project on claude.ai can take a change to `mylaalynea/my_lookbook` from idea to merged
 pull request. For example, you write "Add a dark mode toggle to settings" in the project chat. A
 worker thread opens a pull request, reviews it after every push, answers the reviewers, and merges
 it once the required checks and the sign-off review pass. The agents follow
@@ -16,7 +16,7 @@ it once the required checks and the sign-off review pass. The agents follow
 
 You do this once per project.
 
-1. On claude.ai, open Code, then Projects, then New project. Under Context, add `ntucker/my_lookbook`
+1. On claude.ai, open Code, then Projects, then New project. Under Context, add `mylaalynea/my_lookbook`
    (or your fork) and its upstream repositories, `reactive/silk`
    and `reactive/data-client`.
 
@@ -42,7 +42,7 @@ You do this once per project.
 4. Send this in the project chat:
 
    ```text
-   Set up this project: read .agents/projects/setup.md from main in ntucker/my_lookbook and follow it.
+   Set up this project: read .agents/projects/setup.md from main in mylaalynea/my_lookbook and follow it.
    ```
 
 5. Answer the coordinator's questions about the project's goal and scope. The coordinator is the
