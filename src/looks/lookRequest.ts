@@ -54,3 +54,10 @@ export function useLookbook(): readonly LookRequest[] {
 export function requestTitle(request: RecordOf<LookRequest>): string {
   return request.idea.words || 'From a picture';
 }
+
+/** The picture of the look the person saved; undefined until they save one. */
+export function savedPhotoId({ outfits, savedMood }: RecordOf<LookRequest>): PhotoId | undefined {
+  if (savedMood === null || outfits.status !== 'chosen') return undefined;
+  const { picture } = outfits.looks[savedMood];
+  return picture.status === 'ready' ? picture.photoId : undefined;
+}

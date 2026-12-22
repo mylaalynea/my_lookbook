@@ -25,10 +25,16 @@ export function StoredPhoto({
   id,
   style = styles.fill,
   accessibilityLabel,
+  decodeToFrame,
 }: {
   id: PhotoId;
   style?: StyleProp<ImageStyle>;
   accessibilityLabel: string;
+  /**
+   * Keeps the photo in memory at its frame's size on iOS, for a page of many. Only for a photo about
+   * the shape of its frame: any other is enlarged to fill it, and looks soft.
+   */
+  decodeToFrame?: boolean;
 }) {
   const { data: uri } = useDLE(getPhotoUri, id);
   return (
@@ -41,6 +47,7 @@ export function StoredPhoto({
       accessibilityLabel={accessibilityLabel}
       // The photo is already a file here: don't keep a second copy.
       cachePolicy="memory"
+      enforceEarlyResizing={decodeToFrame}
     />
   );
 }
