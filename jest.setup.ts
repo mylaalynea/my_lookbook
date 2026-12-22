@@ -8,8 +8,9 @@ jest.mock('react-native-worklets', () => jest.requireActual('react-native-workle
 // use memory. Each test file starts empty; `localStorage.clear()` empties it between tests, and
 // `jest.resetModules()` (a relaunch) keeps it.
 jest.mock('expo-sqlite/localStorage/install', () => {
-  if ('localStorage' in globalThis) return {};
-  const values = new Map<string, string>();
+  // Kept under its own name: newer Node versions have a `localStorage` of their own.
+  const shared = globalThis as { testRecords?: Map<string, string> };
+  const values = (shared.testRecords ??= new Map<string, string>());
   const memory: Storage = {
     get length() {
       return values.size;
@@ -20,6 +21,6 @@ jest.mock('expo-sqlite/localStorage/install', () => {
     removeItem: (key) => void values.delete(key),
     clear: () => values.clear(),
   };
-  globalThis.localStorage = memory;
+  Object.defineProperty(globalThis, 'localStorage', { value: memory, configurable: true });
   return {};
 });

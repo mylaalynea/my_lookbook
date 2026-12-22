@@ -263,8 +263,8 @@ Every photo comes out as a JPEG with a long side of at most 1280. Stills come fr
 | Route             | Screen           | Leads to                                                                                                                                                       |
 | ----------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `/`               | `AskScreen`      | no person: redirect to `/film`; no garments: redirect to `/clothes`; asked: push `/looks?request=`; Lookbook tag: push `/lookbook`; Closet tag: push `/closet` |
-| `/film`           | `FilmScreen`     | no clothes yet: replace with `/clothes`; otherwise `dismissTo('/closet')`                                                                                      |
-| `/clothes`        | `ClothesScreen`  | "That's my closet", disabled with no garments: replace with `/`; back: replace with `/film`                                                                    |
+| `/film`           | `FilmScreen`     | filmed, or the back arrow: `goBack()`. In first setup that is `/`, which redirects to `/clothes`                                                               |
+| `/clothes`        | `ClothesScreen`  | "That's my closet", disabled with no garments: replace with `/`; back arrow: push `/film`                                                                      |
 | `/looks?request=` | `PickScreen`     | "Choose this one": replace with `/saved?request=`                                                                                                              |
 | `/saved?request=` | `SavedScreen`    | "Ask for another": `dismissTo('/')`; "See my lookbook": push `/lookbook`                                                                                       |
 | `/lookbook`       | `LookbookScreen` | "Ask for a new look": `dismissTo('/')`                                                                                                                         |
@@ -284,8 +284,7 @@ States the approved drawings leave out, built from the approved pieces:
   ask screen.
 - Empty lookbook: "Nothing saved yet" above the main button.
 - Film: the system camera films, so the print shows the current first still, or a camera icon before
-  there is one. The back arrow shows once there is a person, and `goBack()` then leads on to
-  `/clothes` or back to My closet.
+  there is one. The back arrow shows once there is a person.
 - A picture on the ask screen: a small print in the card, with a remove button. A new one replaces
   it. "Show me 3 looks" is disabled with neither words nor a picture. The text box stays visible
   above the keyboard.
