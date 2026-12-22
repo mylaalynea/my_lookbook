@@ -16,7 +16,7 @@ const TAKES_A_WHILE_MS = 500;
 export function AddingStatus() {
   const { total, left, notice } = useAdding();
   useForgetNotice();
-  if (left > 0) return <HowFar done={total - left} total={total} />;
+  if (left > 0) return <AddingProgress done={total - left} total={total} />;
   if (!notice) return null;
   return (
     <View style={styles.place}>
@@ -25,7 +25,7 @@ export function AddingStatus() {
   );
 }
 
-function HowFar({ done, total }: { readonly done: number; readonly total: number }) {
+function AddingProgress({ done, total }: { readonly done: number; readonly total: number }) {
   const [takesAWhile, setTakesAWhile] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setTakesAWhile(true), TAKES_A_WHILE_MS);

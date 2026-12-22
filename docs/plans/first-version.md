@@ -210,7 +210,8 @@ empty list, which would make every look fail.
 
 `src/closet/readGarments.ts`:
 
-- `addGarments(photos: readonly PhotoUri[]): Promise<void>` saves them and starts reading them.
+- `addGarment(photo: PhotoUri, addedAt: number): Promise<void>` saves it and starts reading it.
+  `src/closet/adding.ts` calls it for each picked photo as that one is ready, and keeps the progress.
 - `readGarments(): Promise<void>` has the AI describe every garment that is `waiting` or `failed`,
   and settles when all are done. A garment that can't be read becomes `failed`. The next request
   tries it again. Until it works, looks leave it out, and My closet marks it.

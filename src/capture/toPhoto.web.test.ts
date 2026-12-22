@@ -59,6 +59,18 @@ describe('toPhoto on web', () => {
     expect(await made).toBe('blob:jpeg');
   });
 
+  it('keeps the worker after a picture it can not open', async () => {
+    Object.assign(navigator, { hardwareConcurrency: 1 });
+    const unreadable = expect(toPhoto('a')).rejects.toThrow('not a picture');
+    const next = toPhoto('b');
+    FakeWorker.all[0]!.onmessage!({ data: { error: 'not a picture' } });
+    await unreadable;
+    await settle();
+    expect(FakeWorker.all[0]!.asked).toEqual(['a', 'b']);
+    FakeWorker.all[0]!.onmessage!({ data: photo });
+    expect(await next).toBe('blob:jpeg');
+  });
+
   it('goes on with new workers after one breaks', async () => {
     Object.assign(navigator, { hardwareConcurrency: 1 });
     const broken = expect(toPhoto('a')).rejects.toThrow('no network');

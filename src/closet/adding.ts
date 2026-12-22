@@ -58,7 +58,7 @@ async function addAll(
     left: left + photos.length,
     notice: null,
   }));
-  // Tries again those the AI failed on before.
+  // Has the AI try again what it couldn't read before.
   void readGarments();
   const addedAt = reserveAddedAt(photos.length);
   const results = await Promise.all(
@@ -69,12 +69,10 @@ async function addAll(
     }),
   );
   const count = (wanted: Result) => results.filter((result) => result === wanted).length;
+  const unreadable = count('unreadable');
   const notices = [
     unsavedNotice(count('unsaved')),
-    unreadableNotice({
-      opened: photos.length - count('unreadable'),
-      unreadable: count('unreadable'),
-    }),
+    unreadableNotice({ opened: photos.length - unreadable, unreadable }),
   ].filter((notice) => notice !== null);
   if (notices.length > 0) change(controller, (now) => ({ ...now, notice: notices.join(' ') }));
 }

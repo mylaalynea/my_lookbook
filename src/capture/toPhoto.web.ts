@@ -38,14 +38,18 @@ async function work(): Promise<void> {
       job.resolve(URL.createObjectURL(await workers.makePhoto(job.temporary)));
     } catch (error) {
       job.reject(error);
-      // A worker that broke never answers again, so the next job gets new ones.
-      workers.end();
-      workers = new Workers();
+      if (error instanceof BrokenWorker) {
+        workers.end();
+        workers = new Workers();
+      }
     }
   }
   workers.end();
   lines -= 1;
 }
+
+/** It never answers again, unlike one that only couldn't open a picture. */
+class BrokenWorker extends Error {}
 
 /** One line's two workers, each started when it is first needed. */
 class Workers {
@@ -73,7 +77,7 @@ function ask(worker: Worker, uri: string): Promise<PhotoAnswer> {
   return new Promise((resolve, reject) => {
     worker.onmessage = ({ data }: MessageEvent<PhotoAnswer>) => resolve(data);
     // It could not be loaded, or broke.
-    worker.onerror = ({ message }) => reject(new Error(`A photo worker failed: ${message}`));
+    worker.onerror = ({ message }) => reject(new BrokenWorker(message));
     worker.postMessage(uri);
   });
 }
