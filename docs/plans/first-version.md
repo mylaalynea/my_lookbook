@@ -414,11 +414,13 @@ For every piece:
 - Builds "Data on the device" except photos and `ResumeLooksManager`, plus every route in "Screens
   and routes" with a stand-in screen that shows its name and a count from its hook ("ClosetScreen: 2
   garments"). Each stand-in is at its final path and name (`src/closet/ClosetScreen.tsx`), so later
-  pieces replace files and touch no route.
+  pieces replace files and touch no route. The stand-in `AskScreen` already has the redirects to
+  `/film` and `/clothes`, because the other screens rely on them.
 - Done: tests show that a record written outside React appears in a mounted screen, that two updates
   of one request both survive, that a list keeps its items after the cache clean-up runs with the
-  screen unmounted, and that empty lists are `[]`. In the exported site, records put into the
-  browser's storage are counted after a reload, and every route opens without a page error.
+  screen unmounted, that empty lists are `[]`, and that `/` redirects as the routes table says. In
+  the exported site, records put into the browser's storage are counted after a reload, and every
+  route opens without a page error.
 - Exports `renderScreen(element)` from `src/testing/renderScreen.tsx` for later tests: the device
   data, theme, safe area and router around one screen. Owns `src/testing/`.
 
@@ -496,7 +498,7 @@ For every piece:
 
 - Owns: `src/looks/AskScreen.tsx`.
 - Depends on: `ui-kit`, `jobs`, `capture`.
-- Includes the redirects to `/film` and `/clothes`.
+- Keeps the stand-in's redirects to `/film` and `/clothes`.
 - Done: tests for both redirects, for words only, a picture only and neither, and for removing the
   picture; in a browser, asking opens `/looks` with the new request.
 
