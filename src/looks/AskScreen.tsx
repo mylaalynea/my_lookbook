@@ -52,11 +52,13 @@ function AskForm() {
   const typing = useKeyboardOpen();
   const newest = useUnchosenRequest();
   const unchosen = typing ? undefined : newest;
+  const { content } = useScreenRoom();
   // A notice goes between the hero and the card, in place of what is under the question.
   const noticeHeight = notice === null ? 0 : NOTICE_HEIGHT;
+  const drawn = HERO_HEIGHT - noticeHeight;
   const hero = heroLayout({
-    room: useScreenRoom().content - CARD_HEIGHT - noticeHeight,
-    drawn: HERO_HEIGHT - noticeHeight,
+    room: content - CARD_HEIGHT - noticeHeight,
+    drawn,
     unchosen: unchosen !== undefined && notice === null,
   });
 
@@ -96,7 +98,8 @@ function AskForm() {
 
   return (
     <Screen
-      washRaised={typing ? 160 : HERO_HEIGHT - noticeHeight - hero.height}
+      // Typing, it ends where a title's would.
+      washRaised={typing ? 160 : drawn - hero.height}
       footer={
         <BrushButton
           label="Show me 3 looks"
@@ -221,7 +224,6 @@ function Hero({
 
 /** The hero as drawn, and the parts of it that a shorter one is laid out around. */
 const HERO_HEIGHT = 454;
-const TYPING_HERO_HEIGHT = 140;
 const PRINTS_HEIGHT = 84;
 const QUESTION_HEIGHT = 120;
 /** Where the question can start: under the tags, with the wordmark above those and without it. */
@@ -307,7 +309,7 @@ const styles = StyleSheet.create({
   pages: { position: 'absolute', right: 14, top: 94, alignItems: 'flex-end', gap: 6 },
   pagesFirst: { top: 2 },
   question: { position: 'absolute', right: 4, fontSize: 40, lineHeight: 40 },
-  typingHero: { height: TYPING_HERO_HEIGHT },
+  typingHero: { height: 140 },
   typingFigure: { left: 8, top: -16 },
   typingQuestion: { right: 44, top: 6, fontSize: 38, lineHeight: 38 },
   // Go on behind the card, which is drawn after them.

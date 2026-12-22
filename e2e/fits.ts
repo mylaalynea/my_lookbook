@@ -13,16 +13,20 @@ interface Box {
 }
 
 /**
- * Scrolls the page to the given share of what is hidden below it. The window keeps its size, because
- * the layout depends on it.
+ * Scrolls the page to its given half screen, and says whether that is the end. The window keeps its
+ * size, because the layout depends on it.
  */
-async function scrollTo(page: Page, share: number): Promise<void> {
-  await page.evaluate((share) => {
+async function scrollTo(page: Page, halfScreen: number): Promise<boolean> {
+  return page.evaluate((halfScreen) => {
+    let atEnd = true;
     for (const box of document.querySelectorAll('*')) {
       if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
-      box.scrollTop = share * (box.scrollHeight - box.clientHeight);
+      const wanted = (halfScreen * box.clientHeight) / 2;
+      box.scrollTop = wanted;
+      if (wanted < box.scrollHeight - box.clientHeight) atEnd = false;
     }
-  }, share);
+    return atEnd;
+  }, halfScreen);
 }
 
 /** Layout faults on the page as it is drawn and scrolled now; empty when it fits. */
@@ -106,9 +110,10 @@ async function layoutFaults(page: Page): Promise<string[]> {
 
 /** Waits for the whole page, scrolled parts included, to fit, and fails if it never does. */
 export async function expectFits(page: Page): Promise<void> {
-  for (const share of [0.5, 1, 0]) {
-    await scrollTo(page, share);
+  for (let halfScreen = 0, atEnd = false; !atEnd; halfScreen++) {
+    atEnd = await scrollTo(page, halfScreen);
     // Repeated, because a sheet slides in from below the screen.
     await expect.poll(() => layoutFaults(page)).toEqual([]);
   }
+  await scrollTo(page, 0);
 }

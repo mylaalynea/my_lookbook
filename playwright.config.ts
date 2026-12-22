@@ -36,7 +36,8 @@ export default defineConfig({
     },
     // Only has to fit: the design is for phones.
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
-    { name: 'desktop-short', use: { viewport: { width: 1280, height: 620 } } },
-    { name: 'desktop-tall', use: { viewport: { width: 1280, height: 1440 } } },
+    // Opening a HEIC photo is the same at any height.
+    { name: 'desktop-short', grepInvert: /HEIC/, use: { viewport: { width: 1280, height: 620 } } },
+    { name: 'desktop-tall', grepInvert: /HEIC/, use: { viewport: { width: 1280, height: 1440 } } },
   ],
 });

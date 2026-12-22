@@ -8,7 +8,7 @@ import { StoredPhoto } from '../photos/StoredPhoto';
 import { BrushButton } from '../ui/BrushButton';
 import { Icon } from '../ui/Icon';
 import { Notice } from '../ui/Notice';
-import { Print, printWidth } from '../ui/Print';
+import { Print } from '../ui/Print';
 import { Screen } from '../ui/Screen';
 import { useScreenRoom } from '../ui/useScreenRoom';
 import { useFilming } from './filming';
@@ -51,7 +51,7 @@ export function FilmScreen() {
       <View style={styles.print}>
         <Print
           size="large"
-          width={printWidth('large', { drawn: 273, maxHeight })}
+          fit={{ drawn: 273, maxHeight }}
           tilt={1.5}
           tape
           label={underWay ? 'Developing' : 'Just you'}

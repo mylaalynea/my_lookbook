@@ -12,7 +12,7 @@ import { DevelopingPhoto } from '../ui/DevelopingPhoto';
 import { Notice } from '../ui/Notice';
 import { Handwriting, MAX_SCRIPT_SCALE } from '../ui/parts/Handwriting';
 import { useBrandColor } from '../ui/parts/useBrandColor';
-import { Print, printWidth } from '../ui/Print';
+import { Print } from '../ui/Print';
 import { PrintChoice } from '../ui/PrintChoice';
 import { Screen } from '../ui/Screen';
 import { StitchedPaper } from '../ui/StitchedPaper';
@@ -144,13 +144,7 @@ function PickLook({ request: { id, outfits } }: { readonly request: LookRequest 
               }
             />
           ) : (
-            <Print
-              size="large"
-              width={printWidth('large', { drawn: 235, maxHeight })}
-              tape
-              tilt={-1.5}
-              label="Developing"
-            >
+            <Print size="large" fit={{ drawn: 235, maxHeight }} tape tilt={-1.5} label="Developing">
               <DevelopingPhoto />
             </Print>
           )}
@@ -231,13 +225,7 @@ function LargeLook({
   return (
     <View style={styles.look}>
       <View>
-        <Print
-          size="large"
-          width={printWidth('large', { drawn: 218, maxHeight })}
-          tape
-          tilt={-1.5}
-          label={name}
-        >
+        <Print size="large" fit={{ drawn: 218, maxHeight }} tape tilt={-1.5} label={name}>
           {picture.status === 'ready' && (
             <StoredPhoto id={picture.photoId} accessibilityLabel={`${name} look`} />
           )}

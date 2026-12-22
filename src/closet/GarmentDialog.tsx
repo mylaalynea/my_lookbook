@@ -6,7 +6,7 @@ import { StoredPhoto } from '../photos/StoredPhoto';
 import { barePanel } from '../ui/barePanel';
 import { BrushDab } from '../ui/BrushDab';
 import { Notice } from '../ui/Notice';
-import { Print, printWidth } from '../ui/Print';
+import { Print } from '../ui/Print';
 import { Tag } from '../ui/Tag';
 import { useWindowHeight } from '../ui/windowHeight';
 import { spokenName, useGarment } from './garment';
@@ -49,12 +49,7 @@ export function GarmentDialog({
           {name}
         </Dialog.Title>
         <View>
-          <Print
-            size="opened"
-            width={printWidth('opened', { drawn: 281, maxHeight })}
-            tape
-            tilt={-2}
-          >
+          <Print size="opened" fit={{ drawn: 281, maxHeight }} tape tilt={-2}>
             <StoredPhoto id={garment.photoId} accessibilityLabel={name} />
           </Print>
           {notice && (

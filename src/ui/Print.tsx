@@ -36,47 +36,62 @@ const NARROW = 160;
 /** Any narrower, even that no longer fits. */
 const LEAST_WIDTH = 130;
 
-/**
- * How wide to draw a print: as in the drawings, or narrower where it would be taller than `maxHeight`.
- * A label the person wrote may take a second line on a narrower one: `longLabel` leaves room for it.
- */
-export function printWidth(
+/** The room for a print that is drawn as large as fits. */
+interface PrintFit {
+  /** Its width in the drawings, and the widest it gets. */
+  readonly drawn: number;
+  /** It is narrower where it would be taller than this, down to a limit. */
+  readonly maxHeight: number;
+  /** The person wrote its label, so on a narrower print it may take a second line. */
+  readonly longLabel?: boolean;
+}
+
+function fittedWidth(
   size: 'large' | 'opened',
-  {
-    drawn,
-    maxHeight,
-    longLabel = false,
-  }: { readonly drawn: number; readonly maxHeight: number; readonly longLabel?: boolean },
+  { drawn, maxHeight, longLabel = false }: PrintFit,
 ): number {
   const shape = shapes[size];
   const foot = 'caption' in shape ? shape.caption.height : shape.foot;
   const widthAt = (height: number) =>
     (height - shape.border - foot) * shape.aspectRatio + 2 * shape.border;
+  // As drawn, also when the label then wraps: the page scrolls a little rather than change the drawing.
   if (widthAt(maxHeight) >= drawn) return drawn;
   const secondLine = longLabel && 'caption' in shape ? shape.caption.fontSize * 1.15 : 0;
   return clamp(widthAt(maxHeight - secondLine), LEAST_WIDTH, drawn);
 }
 
 type PrintProps = {
-  /** From `printWidth`. Otherwise it is as wide as its parent. */
-  readonly width?: number;
   /** Degrees, clockwise: 1 to 4 either way. */
   readonly tilt?: number;
   /** The picture. It fills its frame when styled `flex: 1`; with none, the frame is empty. */
   readonly children?: ReactNode;
 } & (
-  | {
-      /** `large` is one look on its own, `medium` one of a page of looks. */
-      readonly size: 'large' | 'medium';
+  | ({
       readonly label?: string;
       /** Drawn after the label. */
       readonly labelIcon?: IconName;
       /** Leopard tape at the top, for a few prints and never all. */
       readonly tape?: boolean;
+    } & (
+      | {
+          /** One look on its own, or the person. */
+          readonly size: 'large';
+          readonly fit: PrintFit;
+        }
+      | {
+          /** One of a page of looks. */
+          readonly size: 'medium';
+        }
+    ))
+  | {
+      /** One piece of clothing up close. */
+      readonly size: 'opened';
+      readonly fit: PrintFit;
+      readonly tape?: boolean;
     }
   | {
-      /** `small` is one piece of clothing in a grid, or the person; `opened` that piece up close. */
-      readonly size: 'small' | 'opened';
+      /** One piece of clothing in a grid, or the person. */
+      readonly size: 'small';
       readonly tape?: boolean;
     }
   | {
@@ -87,14 +102,18 @@ type PrintProps = {
 );
 
 /**
- * A photo print in its white frame, as wide as its parent. White in the dark too. A `large` one
- * stops at 273 wide, in the middle.
+ * A photo print in its white frame, white in the dark too. It is as wide as its parent, or where it
+ * has a `fit`, as wide as fits, in the middle.
  */
 export function Print(props: PrintProps) {
-  const { size, width = '100%', tilt, children } = props;
+  const { size, tilt, children } = props;
   const { border, aspectRatio } = shapes[size];
+  const width =
+    props.size === 'large' || props.size === 'opened'
+      ? fittedWidth(props.size, props.fit)
+      : undefined;
   return (
-    <View style={[{ width }, size === 'large' && styles.large]}>
+    <View style={width === undefined ? styles.asParent : { width, alignSelf: 'center' }}>
       <PrintFrame
         border={border}
         aspectRatio={aspectRatio}
@@ -104,7 +123,7 @@ export function Print(props: PrintProps) {
           props.size === 'large' || props.size === 'medium' ? (
             <Caption
               size={props.size}
-              narrow={props.width !== undefined && props.width < NARROW}
+              narrow={width !== undefined && width < NARROW}
               label={props.label}
               labelIcon={props.labelIcon}
             />
@@ -160,7 +179,8 @@ function Caption({
 }
 
 const styles = StyleSheet.create({
-  large: { maxWidth: 273, alignSelf: 'center' },
+  // A parent that centers its children would otherwise shrink it to nothing.
+  asParent: { width: '100%' },
   caption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   // On the web a label is otherwise never narrower than its longest word, such as a pasted link.
   label: { flexShrink: 1, minWidth: 0 },

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { StoredPhoto } from '../photos/StoredPhoto';
 import { BrushButton } from '../ui/BrushButton';
-import { Print, printWidth } from '../ui/Print';
+import { Print } from '../ui/Print';
 import { Screen } from '../ui/Screen';
 import { clamp } from '../ui/screenRoom';
 import { Tag } from '../ui/Tag';
@@ -16,8 +16,8 @@ import { requestTitle, savedPhotoId, useLookRequest } from './lookRequest';
 /** How long after this screen opens a tap can still be the second one of a double tap. */
 const STRAY_TAP_MS = 500;
 
-/** The lettering, the words and tag under the print, and the space around it. */
-const AROUND_PRINT = 237;
+/** The words and tag under the print, and the space around it. */
+const AROUND_PRINT = 126;
 
 /** Shows the look the person just picked, now in their lookbook. */
 export function SavedScreen() {
@@ -25,7 +25,7 @@ export function SavedScreen() {
   const request = useLookRequest(requestId);
   const { content } = useScreenRoom();
   const lettering = clamp(content - 340, 140, 190);
-  const maxHeight = content - AROUND_PRINT + (190 - lettering) * LETTERING_SHAPE;
+  const maxHeight = content - AROUND_PRINT - lettering * LETTERING_SHAPE;
   const [openedAt] = useState(() => performance.now());
   const photoId = request && savedPhotoId(request);
   if (!photoId) return <Redirect href="/" />;
@@ -44,7 +44,7 @@ export function SavedScreen() {
       <View style={styles.print}>
         <Print
           size="large"
-          width={printWidth('large', { drawn: 249, maxHeight, longLabel: true })}
+          fit={{ drawn: 249, maxHeight, longLabel: true }}
           tape
           tilt={2}
           label={title}

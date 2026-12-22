@@ -55,7 +55,8 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   the router loads, so keep it the first import in `index.ts`. Keep `asyncRoutes` off, and typed
   routes and the React Compiler on.
 - A window can be any height: `useScreenRoom()` (`src/ui/`) says what a screen has between its margins
-  and its button, and `printWidth()` fits a print into it. Judge a new screen at 1280x620 and 1280x1440 too.
+  and its button, and a `Print`'s `fit` draws it as large as fits. Judge a
+  new screen at 1280x620 and 1280x1440 too.
 - The first render is pre-rendered: it reads no window size, color scheme, search params or
   suspended data. Read those after hydration, as `src/theme/useScheme.ts` does.
 - The published site sits under a path (`EXPO_BASE_URL`, set by `pages.yml`): link with the router and

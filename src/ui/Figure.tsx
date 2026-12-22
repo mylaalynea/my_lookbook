@@ -11,12 +11,7 @@ const FADED_AT = 0.78;
 export const FIGURE_SHAPE = (sketch.height * FADED_AT) / sketch.width;
 
 /** The sketch of the woman, fading out toward the bottom. Decoration: screen readers skip it. */
-export function Figure({
-  width = 340,
-}: {
-  /** The lookbook's is 176. */
-  readonly width?: number;
-}) {
+export function Figure({ width }: { readonly width: number }) {
   const id = useId();
   const height = sketch.width * FIGURE_SHAPE;
   const box = { x: 0, y: 0, width: sketch.width, height };

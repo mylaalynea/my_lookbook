@@ -209,7 +209,8 @@ const styles = StyleSheet.create({
   grain: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   wash: { position: 'absolute', top: 0, left: 0, right: 0 },
   washPicture: { position: 'absolute', left: 0, width: '100%', height: wash.light.height },
-  page: { flex: 1, marginBottom: -UNDER_FOOTER },
+  // Not `flex: 1`: with it, iOS ignores the `flexBasis` of `pageAsContent`.
+  page: { flexGrow: 1, flexShrink: 1, flexBasis: 0, marginBottom: -UNDER_FOOTER },
   // As tall as its content asks, and the rest of the window up to `belowPage`.
   pageAsContent: { flexBasis: 'auto' },
   // Gives way to a page with more to show, before that page scrolls.
