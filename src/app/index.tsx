@@ -1,1 +1,1 @@
-export { HomeScreen as default } from '../home/HomeScreen';
+export { AskScreen as default } from '../looks/AskScreen';

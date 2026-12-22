@@ -1,4 +1,3 @@
-import { DataProvider } from '@data-client/react';
 import { SilkProvider } from '@reactive/silk-native';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
@@ -6,6 +5,8 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { brand } from '../brand/brand';
+import { DeviceData } from '../deviceData/DeviceData';
+import { DeviceDataProvider } from '../deviceData/DeviceDataProvider';
 import { themes } from '../theme/theme';
 import { useScheme } from '../theme/useScheme';
 import { webFonts } from '../theme/webFonts';
@@ -17,10 +18,11 @@ export default function RootLayout() {
   useFonts(Platform.OS === 'web' ? webFonts : []);
 
   return (
-    <DataProvider>
+    <DeviceDataProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <SilkProvider theme={theme}>
           <Stack
+            screenLayout={({ children }) => <DeviceData>{children}</DeviceData>}
             screenOptions={{
               title: brand.name,
               headerShown: false,
@@ -29,6 +31,6 @@ export default function RootLayout() {
           />
         </SilkProvider>
       </GestureHandlerRootView>
-    </DataProvider>
+    </DeviceDataProvider>
   );
 }
