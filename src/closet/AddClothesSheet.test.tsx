@@ -1,19 +1,18 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, screen } from '@testing-library/react-native';
 
-import { choosePhotos, takePhoto, type Captured } from '../capture/capture';
+import { type PickedPhotos, pickPhotos } from '../capture/capture';
 import { renderScreen } from '../testing/renderScreen';
 import { AddClothesSheet } from './AddClothesSheet';
-import { addGarments } from './readGarments';
+import { addGarment } from './readGarments';
 
 jest.mock('../capture/capture', () => ({
   ...jest.requireActual<object>('../capture/capture'),
-  takePhoto: jest.fn(),
-  choosePhotos: jest.fn(),
+  pickPhotos: jest.fn(),
 }));
 jest.mock('./readGarments', () => ({
   ...jest.requireActual<object>('./readGarments'),
-  addGarments: jest.fn(),
+  addGarment: jest.fn(),
 }));
 
 const onOpenChange = jest.fn();
@@ -29,57 +28,41 @@ async function pressIn(source: 'Camera' | 'Photos') {
   await renderScreen(<AddClothesSheet open onOpenChange={onOpenChange} />);
   await fireEvent.press(tag(source));
 }
-const choose = async (captured: Captured) => {
-  jest.mocked(choosePhotos).mockResolvedValue(captured);
+const choose = async (picked: PickedPhotos) => {
+  jest.mocked(pickPhotos).mockResolvedValue(picked);
   await pressIn('Photos');
 };
 
 beforeEach(() => {
   onOpenChange.mockReset();
-  jest.mocked(addGarments).mockReset().mockResolvedValue();
-  jest.mocked(takePhoto).mockReset();
-  jest.mocked(choosePhotos).mockReset();
+  jest.mocked(addGarment).mockReset().mockResolvedValue();
+  jest.mocked(pickPhotos).mockReset();
 });
 
 describe('AddClothesSheet', () => {
-  it('adds the photos and asks to close', async () => {
-    await choose({ status: 'taken', photos: ['a', 'b'], unreadable: 0 });
-    expect(addGarments).toHaveBeenCalledWith(['a', 'b']);
+  it('closes once the photos are picked, while they are still being opened', async () => {
+    await choose({ status: 'taken', photos: [new Promise(() => {})] });
+    expect(pickPhotos).toHaveBeenCalledWith('library');
     expect(onOpenChange.mock.calls).toEqual([[false]]);
-  });
-
-  it('adds what could be opened, and stays to say what could not', async () => {
-    await choose({ status: 'taken', photos: ['a'], unreadable: 2 });
-    expect(addGarments).toHaveBeenCalledWith(['a']);
-    expect(screen.getByText(/^2 files couldn't be opened/)).toBeTruthy();
-    expect(onOpenChange.mock.calls).toEqual([[true]]);
   });
 
   it('stays for another try after canceling', async () => {
     await choose({ status: 'canceled' });
-    expect(addGarments).not.toHaveBeenCalled();
+    expect(addGarment).not.toHaveBeenCalled();
     expect(onOpenChange.mock.calls).toEqual([[true]]);
     expect(tag('Photos')).toBeEnabled();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('says what to do when the camera is not allowed', async () => {
-    jest.mocked(takePhoto).mockResolvedValue({ status: 'blocked' });
+    jest.mocked(pickPhotos).mockResolvedValue({ status: 'blocked' });
     await pressIn('Camera');
     expect(screen.getByText(/allow Camera/)).toBeTruthy();
     expect(onOpenChange.mock.calls).toEqual([[true]]);
   });
 
-  it('says so when the photos can not be saved', async () => {
-    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
-    jest.mocked(addGarments).mockRejectedValue(new Error('disk full'));
-    await choose({ status: 'taken', photos: ['a'], unreadable: 0 });
-    expect(screen.getByText(/couldn't be saved/)).toBeTruthy();
-    expect(onOpenChange.mock.calls).toEqual([[true]]);
-  });
-
   it('opens the camera or the library once at a time, and stays open meanwhile', async () => {
-    jest.mocked(takePhoto).mockReturnValue(new Promise(() => {}));
+    jest.mocked(pickPhotos).mockReturnValue(new Promise(() => {}));
     await pressIn('Camera');
     expect(tag('Camera')).toBeDisabled();
     expect(tag('Photos')).toBeDisabled();
@@ -88,7 +71,7 @@ describe('AddClothesSheet', () => {
   });
 
   it('forgets what it said once it is closed', async () => {
-    await choose({ status: 'taken', photos: ['a'], unreadable: 1 });
+    await choose({ status: 'blocked' });
     await dismiss();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     expect(screen.queryByRole('alert')).toBeNull();

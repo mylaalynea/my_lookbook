@@ -5,12 +5,6 @@ import { Resvg } from '@resvg/resvg-js';
 
 import { expectFits } from './fits';
 
-/**
- * After a file picker opens, Chromium can hold back every `canvas.toBlob()` for a second, on an empty
- * page too. A film takes 24 of them, one after another, and six photos 12.
- */
-const SLOW_PICTURES = { timeout: 40_000 };
-
 /** The whole app once, from an empty phone to a saved look, with the placeholder AI. */
 test('films, adds clothes, asks, retries a look and finds it saved', async ({ page }) => {
   test.setTimeout(150_000);
@@ -23,13 +17,13 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   await expectFits(page);
   await chooseFiles(page, () => film.click(), 'src/capture/fixtures/turn.webm');
 
-  await expect(button(page, 'That’s my closet')).toBeDisabled(SLOW_PICTURES);
+  await expect(button(page, 'That’s my closet')).toBeDisabled();
   await expectFits(page);
   await button(page, 'Add more').click();
   await expect(button(page, 'Photos')).toBeVisible();
   await expectFits(page);
   await chooseFiles(page, () => button(page, 'Photos').click(), clothes(6));
-  await expect(garments(page)).toHaveCount(6, SLOW_PICTURES);
+  await expect(garments(page)).toHaveCount(6);
   await expect.poll(() => cornerColor(garments(page).first())).toEqual([255, 255, 255]);
   await expect(button(page, 'Photos')).toBeHidden();
   await expectFits(page);
@@ -84,7 +78,7 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   await expectFits(page);
   await button(page, 'Add clothes').click();
   await chooseFiles(page, () => button(page, 'Photos').click(), clothes(1));
-  await expect(garments(page)).toHaveCount(7, SLOW_PICTURES);
+  await expect(garments(page)).toHaveCount(7);
   await expect(button(page, 'Photos')).toBeHidden();
   await expectFits(page);
   expect(errors).toEqual([]);
@@ -104,7 +98,7 @@ test('adds an iPhone photo in HEIC, upright and in its own colors', async ({ pag
     },
     ...clothes(1),
   ]);
-  await expect(garments(page)).toHaveCount(2, SLOW_PICTURES);
+  await expect(garments(page)).toHaveCount(2);
   await expect
     .poll(async () => {
       const colors = await Promise.all((await garments(page).all()).map(cornerColor));
@@ -170,8 +164,6 @@ async function chooseFiles(
 ): Promise<void> {
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), open()]);
   await chooser.setFiles(files);
-  // Often ends the slow spell that SLOW_PICTURES allows for.
-  await page.mouse.move(0, 0);
 }
 
 /** Cut-outs of one plain color each, see-through around it, wide enough for the placeholder to read. */

@@ -11,6 +11,8 @@ import { Screen } from '../ui/Screen';
 import { Springy } from '../ui/Springy';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { AddClothesSheet } from './AddClothesSheet';
+import { useAdding } from './adding';
+import { AddingStatus } from './AddingStatus';
 import { useCloset } from './garment';
 import { GarmentGrid } from './GarmentGrid';
 import { missingKind, type NeededKind } from './missingKind';
@@ -18,8 +20,10 @@ import { missingKind, type NeededKind } from './missingKind';
 /** The second step of setup. My closet is where clothes are added later. */
 export function ClothesScreen() {
   const garments = useCloset();
+  const { left } = useAdding();
   const [sheetOpen, setSheetOpen] = useState(false);
-  const missing = missingKind(garments);
+  // One still on its way may be it.
+  const missing = left === 0 ? missingKind(garments) : null;
   return (
     <>
       <Screen
@@ -27,14 +31,22 @@ export function ClothesScreen() {
         intro="Take photos of clothes you own. You can add more later in My closet."
         onBack={() => router.push('/film')}
         footer={
-          <BrushButton
-            label="That’s my closet"
-            disabled={garments.length === 0}
-            onPress={() => router.replace('/')}
-          />
+          <>
+            <AddingStatus />
+            <BrushButton
+              label="That’s my closet"
+              disabled={garments.length === 0}
+              onPress={() => router.replace('/')}
+            />
+          </>
         }
       >
-        <GarmentGrid garments={garments} taped note={missing && <MissingNote kind={missing} />}>
+        <GarmentGrid
+          garments={garments}
+          developing={left}
+          taped
+          note={missing && <MissingNote kind={missing} />}
+        >
           <AddMoreTile onPress={() => setSheetOpen(true)} />
         </GarmentGrid>
       </Screen>

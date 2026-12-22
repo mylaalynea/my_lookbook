@@ -2,12 +2,12 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import type { DescribeGarment } from '../ai/contract';
-import { choosePhotos, takePhoto, type Captured } from '../capture/capture';
+import { type Captured, pickPhotos, takePhoto } from '../capture/capture';
 import { personStore } from '../person/person';
 import { renderScreen } from '../testing/renderScreen';
 import { ClosetScreen } from './ClosetScreen';
 import { ClothesScreen } from './ClothesScreen';
-import { garmentStore, type GarmentReading } from './garment';
+import { closetNow, garmentStore, type GarmentReading } from './garment';
 
 jest.mock('../ai/ai', () => ({
   describeGarment: async ({ jobId }: Parameters<DescribeGarment>[0]) => ({
@@ -18,14 +18,19 @@ jest.mock('../ai/ai', () => ({
 jest.mock('../capture/capture', () => ({
   ...jest.requireActual<object>('../capture/capture'),
   takePhoto: jest.fn(),
-  choosePhotos: jest.fn(),
+  pickPhotos: jest.fn(),
 }));
 jest.mock('../photos/photoStore', () => ({
-  savePhoto: async (from: string) => `kept ${from}`,
+  savePhoto: async (from: string) => {
+    if (from === 'unsavable') throw new Error('disk full');
+    return `kept ${from}`;
+  },
   locatePhoto: async (id: string) => `file:///${id}`,
 }));
 
 const taken = (...photos: string[]): Captured => ({ status: 'taken', photos, unreadable: 0 });
+const pick = (...photos: Promise<string | null>[]) =>
+  jest.mocked(pickPhotos).mockResolvedValue({ status: 'taken', photos });
 const putGarment = (id: string, reading: GarmentReading) =>
   garmentStore.put({ id, photoId: `photo-${id}`, addedAt: 1, reading, removedAt: null });
 
@@ -60,11 +65,66 @@ describe('ClothesScreen', () => {
   });
 
   it('adds several photos at once', async () => {
-    jest.mocked(choosePhotos).mockResolvedValue(taken('a', 'b', 'c'));
+    pick(...['a', 'b', 'c'].map(async (photo) => photo));
     await open();
     await addFrom('Add more', 'Photos');
-    expect(choosePhotos).toHaveBeenCalledWith({ multiple: true });
+    expect(pickPhotos).toHaveBeenCalledWith('library');
     expect(screen.getAllByLabelText(/^shirt/)).toHaveLength(3);
+  });
+});
+
+describe('adding many photos', () => {
+  const open = () => renderScreen(<ClothesScreen />, { url: '/clothes' });
+  const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+  const shirts = () => screen.queryAllByLabelText(/^shirt/);
+
+  it('shows each one when it is ready, in the order picked, and how many are done', async () => {
+    const [first, second] = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+    pick(first.promise, second.promise);
+    await open();
+    await addFrom('Add more', 'Photos');
+    await wait(1000);
+    expect(screen.getByText('Adding your clothes: 0 of 2')).toBeTruthy();
+
+    second.resolve('b');
+    await wait(0);
+    expect(shirts()).toHaveLength(1);
+    expect(screen.getByText('Adding your clothes: 1 of 2')).toBeTruthy();
+    expect(button('That’s my closet')).toBeEnabled();
+
+    first.resolve('a');
+    await wait(0);
+    expect(closetNow().map(({ photoId }) => photoId)).toEqual(['kept a', 'kept b']);
+    expect(screen.queryByText(/^Adding your clothes/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('counts photos picked meanwhile along with the others', async () => {
+    const slow = Promise.withResolvers<string>();
+    pick(slow.promise, Promise.resolve('a'));
+    await open();
+    await addFrom('Add more', 'Photos');
+    pick(new Promise(() => {}));
+    await addFrom('Add more', 'Photos');
+    await wait(1000);
+    expect(screen.getByText('Adding your clothes: 1 of 3')).toBeTruthy();
+  });
+
+  it('adds what could be opened, and says what could not', async () => {
+    pick(Promise.resolve('a'), Promise.resolve(null), Promise.resolve(null));
+    await open();
+    await addFrom('Add more', 'Photos');
+    expect(shirts()).toHaveLength(1);
+    expect(screen.getByText(/^2 files couldn't be opened/)).toBeTruthy();
+  });
+
+  it('says so when a photo can not be saved, and keeps the others', async () => {
+    jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+    pick(Promise.resolve('unsavable'), Promise.resolve('a'));
+    await open();
+    await addFrom('Add more', 'Photos');
+    expect(shirts()).toHaveLength(1);
+    expect(screen.getByText(/^1 photo couldn't be saved/)).toBeTruthy();
   });
 });
 
@@ -109,9 +169,10 @@ describe('ClosetScreen', () => {
   });
 
   it('adds clothes', async () => {
-    jest.mocked(takePhoto).mockResolvedValue(taken('a'));
+    pick(Promise.resolve('a'));
     await open();
     await addFrom('Add clothes', 'Camera');
+    expect(pickPhotos).toHaveBeenCalledWith('camera');
     expect(screen.getAllByRole('button', { name: /^shirt/ })).toHaveLength(1);
   });
 

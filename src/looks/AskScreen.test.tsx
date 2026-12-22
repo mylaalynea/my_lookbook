@@ -14,12 +14,12 @@ import { chosenRequest } from './testing/chosenRequest';
 
 const mockCapture = {
   takePhoto: jest.fn<() => Promise<Captured>>(),
-  choosePhotos: jest.fn<(options: { multiple: boolean }) => Promise<Captured>>(),
+  choosePhoto: jest.fn<() => Promise<Captured>>(),
 };
 jest.mock('../capture/capture', () => ({
   ...jest.requireActual<typeof import('../capture/capture')>('../capture/capture'),
   takePhoto: () => mockCapture.takePhoto(),
-  choosePhotos: (options: { multiple: boolean }) => mockCapture.choosePhotos(options),
+  choosePhoto: () => mockCapture.choosePhoto(),
 }));
 jest.mock('../capture/discard', () => ({ discard: jest.fn() }));
 const mockAskForLooks = jest.fn<typeof import('./looks').askForLooks>();
@@ -49,7 +49,7 @@ beforeEach(() => {
   localStorage.clear();
   jest.mocked(discard).mockReset();
   mockCapture.takePhoto.mockReset();
-  mockCapture.choosePhotos.mockReset();
+  mockCapture.choosePhoto.mockReset();
   mockAskForLooks.mockReset().mockResolvedValue('r1');
 });
 
@@ -100,10 +100,10 @@ describe('after setup', () => {
 
   it('keeps one picture: a new one replaces it, and it can be removed', async () => {
     mockCapture.takePhoto.mockResolvedValue(taken('file:old.jpg'));
-    mockCapture.choosePhotos.mockResolvedValue(taken('file:new.jpg'));
+    mockCapture.choosePhoto.mockResolvedValue(taken('file:new.jpg'));
     await press('Camera');
     await press('Photos');
-    expect(mockCapture.choosePhotos).toHaveBeenCalledWith({ multiple: false });
+    expect(mockCapture.choosePhoto).toHaveBeenCalledTimes(1);
     expect(picture()).toHaveProp('source', [{ uri: 'file:new.jpg' }]);
     expect(discarded()).toEqual(['file:old.jpg']);
     await press('Remove the picture');
@@ -113,8 +113,8 @@ describe('after setup', () => {
   });
 
   it('keeps the picture when choosing another is canceled', async () => {
-    mockCapture.choosePhotos.mockResolvedValueOnce(taken('file:dress.jpg'));
-    mockCapture.choosePhotos.mockResolvedValueOnce({ status: 'canceled' });
+    mockCapture.choosePhoto.mockResolvedValueOnce(taken('file:dress.jpg'));
+    mockCapture.choosePhoto.mockResolvedValueOnce({ status: 'canceled' });
     await press('Photos');
     await press('Photos');
     expect(picture()).toBeTruthy();
@@ -123,7 +123,7 @@ describe('after setup', () => {
 
   it('says what to do when the camera is refused, until a picture is added', async () => {
     mockCapture.takePhoto.mockResolvedValue({ status: 'blocked' });
-    mockCapture.choosePhotos.mockResolvedValue(taken('file:dress.jpg'));
+    mockCapture.choosePhoto.mockResolvedValue(taken('file:dress.jpg'));
     await press('Camera');
     expect(screen.getByRole('alert')).toHaveTextContent(/can't use the camera/);
     await press('Photos');
@@ -157,7 +157,7 @@ describe('after setup', () => {
   });
 
   it('waits for the picture that is being added', async () => {
-    mockCapture.choosePhotos.mockReturnValue(new Promise(() => {}));
+    mockCapture.choosePhoto.mockReturnValue(new Promise(() => {}));
     await type('Something like this');
     await press('Photos');
     expect(button('Show me 3 looks')).toBeDisabled();

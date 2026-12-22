@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { StoredPhoto } from '../photos/StoredPhoto';
+import { DevelopingPhoto } from '../ui/DevelopingPhoto';
 import { Icon } from '../ui/Icon';
 import { useBrandColor } from '../ui/parts/useBrandColor';
 import { Print, smallPictureCorner } from '../ui/Print';
@@ -13,15 +14,20 @@ import { type Garment, spokenName } from './garment';
 const tilts = [-2, 1.5, -1, 1.5, -1.5, 2, -1, 1.5, -2];
 const tapedPlaces = [0, 4, 5];
 
+const developingParts = ['left', 'right', 'top'] as const;
+
 /** Clothes as prints, three to a row. */
 export function GarmentGrid({
   garments,
+  developing = 0,
   taped = false,
   onSelect,
   children,
   note,
 }: {
   readonly garments: readonly Garment[];
+  /** How many more are on their way: each has a print that is still developing. */
+  readonly developing?: number;
   /** Leopard tape on a few of the prints. */
   readonly taped?: boolean;
   /** Makes each print a button. */
@@ -43,6 +49,16 @@ export function GarmentGrid({
           />
         </View>
       ))}
+      {Array.from({ length: developing }, (_, index) => {
+        const place = garments.length + index;
+        return (
+          <View key={`developing ${index}`} style={styles.cell} aria-hidden>
+            <Print size="small" tilt={tilts[place % tilts.length]}>
+              <DevelopingPhoto part={developingParts[place % developingParts.length]} />
+            </Print>
+          </View>
+        );
+      })}
       {children && <View style={styles.cell}>{children}</View>}
       {note && <View style={styles.noteCell}>{note}</View>}
     </View>

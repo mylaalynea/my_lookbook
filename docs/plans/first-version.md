@@ -248,13 +248,16 @@ export type Captured =
   | { readonly status: 'canceled' }
   | { readonly status: 'blocked' }; // the person refused camera access
 export function takePhoto(): Promise<Captured>;
-export function choosePhotos(options: { readonly multiple: boolean }): Promise<Captured>;
+export function choosePhoto(): Promise<Captured>;
+/** For the closet: settles once they are picked, with a promise for each photo. */
+export function pickPhotos(from: 'camera' | 'library'): Promise<PickedPhotos>;
 /** Films up to 15 seconds and returns 8 evenly spaced stills. The video itself is not kept. */
 export function filmPerson(): Promise<Captured>;
 ```
 
 It uses the system camera and picker (`expo-image-picker`). On web, photos come from the browser's
-file picker (`photoPicker.web.ts`), and HEIC photos are converted in the page (`openHeic.web.ts`).
+file picker (`photoPicker.web.ts`), and photos are converted, HEIC included, in
+workers of the page (`toPhoto.web.ts`).
 Every photo comes out as a JPEG with a long side of at most 1280. Stills come from
 `expo-video-thumbnails` on iOS and from a `<video>` and a canvas on web (`videoStills.web.ts`).
 

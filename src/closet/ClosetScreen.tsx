@@ -12,6 +12,8 @@ import { Screen } from '../ui/Screen';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
 import { AddClothesSheet } from './AddClothesSheet';
+import { useAdding } from './adding';
+import { AddingStatus } from './AddingStatus';
 import { useCloset } from './garment';
 import { GarmentDialog } from './GarmentDialog';
 import { GarmentGrid } from './GarmentGrid';
@@ -19,6 +21,7 @@ import { GarmentGrid } from './GarmentGrid';
 /** Everything looks are made from: the person and their clothes. */
 export function ClosetScreen() {
   const garments = useCloset();
+  const { left } = useAdding();
   const [sheetOpen, setSheetOpen] = useState(false);
   // The last one tapped stays when its dialog closes, to be seen while that fades out.
   const [garmentId, setGarmentId] = useState<string | null>(null);
@@ -28,7 +31,12 @@ export function ClosetScreen() {
       <Screen
         title="My closet"
         onBack={goBack}
-        footer={<BrushButton label="Add clothes" onPress={() => setSheetOpen(true)} />}
+        footer={
+          <>
+            <AddingStatus />
+            <BrushButton label="Add clothes" onPress={() => setSheetOpen(true)} />
+          </>
+        }
       >
         <You />
         <Heading level="2" size="lg" style={styles.clothesHeading}>
@@ -36,6 +44,7 @@ export function ClosetScreen() {
         </Heading>
         <GarmentGrid
           garments={garments}
+          developing={left}
           onSelect={(id) => {
             setGarmentId(id);
             setGarmentOpen(true);
