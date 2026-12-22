@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { DeviceEventEmitter, Keyboard } from 'react-native';
 
 import type { Captured } from '../capture/capture';
 import { garmentStore } from '../closet/garment';
@@ -141,6 +142,25 @@ describe('after setup', () => {
     await type('Something like this');
     await press('Photos');
     expect(button('Show me 3 looks')).toBeDisabled();
+  });
+
+  it('leaves out the ways to other pages while the keyboard is open', async () => {
+    await type('Rooftop dinner');
+    await act(() => DeviceEventEmitter.emit('keyboardWillShow'));
+    expect(screen.queryByRole('button', { name: 'Lookbook' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Closet' })).toBeNull();
+    expect(textBox()).toHaveDisplayValue('Rooftop dinner');
+    await act(() => DeviceEventEmitter.emit('keyboardWillHide'));
+    expect(button('Lookbook')).toBeEnabled();
+    expect(button('Closet')).toBeEnabled();
+  });
+
+  it('puts the keyboard away when asking', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    await type('Rooftop dinner');
+    expect(dismiss).not.toHaveBeenCalled();
+    await press('Show me 3 looks');
+    expect(dismiss).toHaveBeenCalledTimes(1);
   });
 
   it.each([

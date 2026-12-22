@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { DeviceEventEmitter, ScrollView, View } from 'react-native';
 
 import { BrushButton } from './BrushButton';
 import { PrintChoice } from './PrintChoice';
@@ -61,6 +62,41 @@ describe('PrintChoice', () => {
 });
 
 describe('Screen', () => {
+  it('lifts its footer above the keyboard, and puts it back', async () => {
+    await renderUi(<Screen footer={<View testID="footer" />}>{null}</Screen>);
+    const page = screen.getByTestId('footer').parent!.parent!;
+    const layout = { x: 0, y: 0, width: 393, height: 852 };
+    await fireEvent(page, 'layout', { nativeEvent: { layout }, persist: () => {} });
+    const keyboard = { endCoordinates: { screenX: 0, screenY: 516, width: 393, height: 336 } };
+    await act(async () => DeviceEventEmitter.emit('keyboardWillShow', keyboard));
+    // The footer's own margin, 34 with this safe area, goes under the keyboard, but for 10.
+    expect(page).toHaveStyle({ paddingBottom: 852 - 516 - 24 });
+    await act(async () => DeviceEventEmitter.emit('keyboardWillHide', keyboard));
+    expect(page).toHaveStyle({ paddingBottom: 0 });
+  });
+
+  it('keeps the end of the page in view while the keyboard is open', async () => {
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockReset();
+    await renderUi(<Screen title="My closet">{null}</Screen>);
+    const page = screen.getByRole('header', { name: 'My closet' }).parent!.parent!;
+    const grow = (height: number) => fireEvent(page, 'contentSizeChange', 393, height);
+
+    await grow(500);
+    expect(scrollToEnd).not.toHaveBeenCalled();
+
+    await act(async () => DeviceEventEmitter.emit('keyboardDidShow'));
+    expect(scrollToEnd).toHaveBeenCalledTimes(1);
+
+    await grow(600);
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+
+    // The page grows back as the keyboard leaves, and stays where it is.
+    await act(async () => DeviceEventEmitter.emit('keyboardWillHide'));
+    await grow(900);
+    expect(scrollToEnd).toHaveBeenCalledTimes(2);
+    scrollToEnd.mockRestore();
+  });
+
   it.each([
     ['words', 'My closet', 'My closet'],
     ['the lettering', <Wordmark key="title" />, 'My Lookbook'],

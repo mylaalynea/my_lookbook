@@ -1,6 +1,13 @@
 import { Heading, Text } from '@reactive/silk-native';
-import type { ReactElement, ReactNode } from 'react';
-import { Image, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { type ReactElement, type ReactNode, useEffect, useRef } from 'react';
+import {
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  type LayoutChangeEvent,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -8,13 +15,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { backBrush, grain, wash } from '../../assets/ui';
+import { grain, wash } from '../../assets/ui';
 import { useScheme } from '../theme/useScheme';
-import { Icon } from './Icon';
+import { BrushDab } from './BrushDab';
 import { Art } from './parts/Art';
 import { MAX_SCRIPT_SCALE } from './parts/Handwriting';
 import { useBrandColor } from './parts/useBrandColor';
-import { Springy } from './Springy';
 
 interface ScreenProps {
   /** Words, or a `Wordmark`. */
@@ -22,14 +28,19 @@ interface ScreenProps {
   /** One or two sentences under the title. */
   readonly intro?: string;
   readonly onBack?: () => void;
-  /** Stays at the bottom while the rest scrolls: the screen's `BrushButton`. */
+  /** Ends the wash higher on a screen without a title, for when little is above its card. */
+  readonly shortWash?: boolean;
+  /** Stays at the bottom, or above the keyboard, while the rest scrolls: the screen's `BrushButton`. */
   readonly footer?: ReactNode;
   /** Starts 18 in from each side, as cards do; text and grids of prints go 8 further in. */
   readonly children: ReactNode;
 }
 
-/** A whole screen: the wash and paper grain, the safe areas, and scrolling when it is too tall. */
-export function Screen({ title, intro, onBack, footer, children }: ScreenProps) {
+/**
+ * A whole screen: the wash and paper grain, the safe areas, and scrolling when it is too tall. A text
+ * box goes last on the page: that is the part kept in view above the keyboard.
+ */
+export function Screen({ title, intro, onBack, shortWash = false, footer, children }: ScreenProps) {
   const scheme = useScheme();
   const color = useBrandColor();
   const insets = useSafeAreaInsets();
@@ -37,27 +48,38 @@ export function Screen({ title, intro, onBack, footer, children }: ScreenProps) 
   const top = Math.max(insets.top, 56);
   // Below the content. Only without a footer must it clear the home indicator itself.
   const bottom = footer ? 16 : Math.max(insets.bottom, 16);
+  const footerMargin = Math.max(insets.bottom, 30);
   const { onScroll, onLayout, onContentSizeChange, washStyle, fadeStyle } = useScrollEffects();
+  const { scroller, onContentResize } = useEndAboveKeyboard();
   return (
-    <View style={[styles.screen, { backgroundColor: color('ground') }]}>
+    <KeyboardAvoidingView
+      behavior="padding"
+      // The page inside must not use `automaticallyAdjustKeyboardInsets` as well: iOS would make room
+      // for the keyboard twice. The keyboard may cover the margin under the footer, but for a little.
+      keyboardVerticalOffset={footer ? FOOTER_ABOVE_KEYBOARD - footerMargin : 0}
+      style={[styles.screen, { backgroundColor: color('ground') }]}
+    >
       <Image source={grain[scheme].source} resizeMode="repeat" style={styles.grain} aria-hidden />
       <Animated.View style={[styles.wash, washStyle]} aria-hidden>
         <Art
           art={wash[scheme]}
           style={[
             styles.washPicture,
-            { top: washReach({ title, intro, onBack }) - wash.light.height },
+            { top: washReach({ title, intro, onBack, shortWash }) - wash.light.height },
           ]}
         />
       </Animated.View>
       <View style={styles.page}>
         <Animated.ScrollView
+          ref={scroller}
           onScroll={onScroll}
           onLayout={onLayout}
-          onContentSizeChange={onContentSizeChange}
+          onContentSizeChange={(width, height) => {
+            onContentSizeChange(width, height);
+            onContentResize();
+          }}
           scrollEventThrottle={16}
           alwaysBounceVertical={false}
-          automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.column,
@@ -65,7 +87,14 @@ export function Screen({ title, intro, onBack, footer, children }: ScreenProps) 
             { paddingTop: top, paddingBottom: bottom + UNDER_FOOTER },
           ]}
         >
-          {onBack && <BackArrow top={top} onPress={onBack} />}
+          {onBack && (
+            <BrushDab
+              icon="back"
+              accessibilityLabel="Back"
+              onPress={onBack}
+              style={[styles.back, { top }]}
+            />
+          )}
           {typeof title === 'string' && (
             <Heading
               level="1"
@@ -98,29 +127,15 @@ export function Screen({ title, intro, onBack, footer, children }: ScreenProps) 
         )}
       </View>
       {footer && (
-        <View
-          style={[styles.column, styles.footer, { paddingBottom: Math.max(insets.bottom, 30) }]}
-        >
+        <View style={[styles.column, styles.footer, { paddingBottom: footerMargin }]}>
           {footer}
         </View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-/** A brush dab with an arrow, beside the title. */
-function BackArrow({ top, onPress }: { readonly top: number; readonly onPress: () => void }) {
-  const color = useBrandColor();
-  return (
-    <Springy accessibilityLabel="Back" onPress={onPress} style={[styles.back, { top }]}>
-      <Art art={backBrush} tint={color('brush')} />
-      <View style={styles.backIcon}>
-        <Icon name="back" color="onBrush" />
-      </View>
-    </Springy>
-  );
-}
-
+const FOOTER_ABOVE_KEYBOARD = 10;
 const FADE_HEIGHT = 91;
 
 /**
@@ -131,6 +146,33 @@ const UNDER_FOOTER = 12;
 
 /** Where the fade is complete: at the footer's top. It stays solid from there on. */
 const FADED_AT = `${(100 * FADE_HEIGHT) / (FADE_HEIGHT + UNDER_FOOTER)}%`;
+
+/** Keeps the page's end, where its text box is, in view while the keyboard is open. */
+function useEndAboveKeyboard() {
+  const scroller = useRef<Animated.ScrollView>(null);
+  const keyboardOpen = useRef(false);
+  useEffect(() => {
+    const listeners = [
+      // The page has its new height by then. It may have been scrolled anywhere before.
+      Keyboard.addListener('keyboardDidShow', () => {
+        keyboardOpen.current = true;
+        scroller.current?.scrollToEnd();
+      }),
+      // Before the page grows back, which must not scroll it.
+      Keyboard.addListener('keyboardWillHide', () => {
+        keyboardOpen.current = false;
+      }),
+    ];
+    return () => listeners.forEach((listener) => listener.remove());
+  }, []);
+  return {
+    scroller,
+    /** Call it when the content's height changes: the text box grows with its words. */
+    onContentResize: () => {
+      if (keyboardOpen.current) scroller.current?.scrollToEnd();
+    },
+  };
+}
 
 /**
  * Moves the wash with the page, and fades the page out above the footer while there is more below.
@@ -156,8 +198,13 @@ function useScrollEffects() {
 }
 
 /** How far down the wash reaches in the approved drawings, by what is at the top of the screen. */
-function washReach({ title, intro, onBack }: Pick<ScreenProps, 'title' | 'intro' | 'onBack'>) {
-  if (title === undefined) return wash.light.height;
+function washReach({
+  title,
+  intro,
+  onBack,
+  shortWash,
+}: Pick<ScreenProps, 'title' | 'intro' | 'onBack' | 'shortWash'>) {
+  if (title === undefined) return shortWash ? 360 : wash.light.height;
   if (typeof title === 'object') return onBack ? 410 : 460;
   return intro ? 410 : 360;
 }
@@ -172,14 +219,7 @@ const styles = StyleSheet.create({
   // Wider than any iPhone: only keeps a desktop window from stretching the screen.
   column: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   content: { flexGrow: 1 },
-  back: {
-    position: 'absolute',
-    left: 14,
-    width: backBrush.width,
-    height: backBrush.height,
-    zIndex: 1,
-  },
-  backIcon: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  back: { position: 'absolute', left: 14, zIndex: 1 },
   title: { paddingHorizontal: 26 },
   titleBesideBack: { paddingLeft: 74, paddingRight: 8 },
   // The lettering's file has a margin of its own.

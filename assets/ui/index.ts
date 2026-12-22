@@ -65,7 +65,7 @@ export const brush: StretchyArtwork = {
   fixedEdges: { top: 20, left: 40, bottom: 20, right: 40 },
 };
 
-/** The stroke behind the back arrow. */
+/** The dab behind the back arrow and other small icons. */
 export const backBrush: Artwork = {
   source: require('./brush-back.png'),
   width: 50,

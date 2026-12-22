@@ -1,22 +1,21 @@
 import { Heading, Textarea } from '@reactive/silk-native';
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
-import { useState, useTransition } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState, useTransition } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { captureNotice, type Captured, choosePhotos, takePhoto } from '../capture/capture';
 import { useCloset } from '../closet/garment';
 import { usePerson } from '../person/person';
 import type { PhotoUri } from '../photos/photo';
 import { BrushButton } from '../ui/BrushButton';
+import { BrushDab } from '../ui/BrushDab';
 import { Figure } from '../ui/Figure';
-import { Icon } from '../ui/Icon';
 import { Notice } from '../ui/Notice';
 import { MAX_SCRIPT_SCALE } from '../ui/parts/Handwriting';
 import { useBrandColor } from '../ui/parts/useBrandColor';
 import { Print } from '../ui/Print';
 import { Screen } from '../ui/Screen';
-import { Springy } from '../ui/Springy';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
 import { Wordmark } from '../ui/Wordmark';
@@ -39,6 +38,7 @@ function AskForm() {
   const [notice, setNotice] = useState<string | null>(null);
   /** While a picture is being added or the request saved, nothing else can be changed or opened. */
   const [busy, startWork] = useTransition();
+  const typing = useKeyboardOpen();
 
   function addPicture(capture: () => Promise<Captured>) {
     // Taken down first, so that the same notice is read out again.
@@ -51,6 +51,8 @@ function AskForm() {
   }
 
   function ask() {
+    // The button can be reached while typing, and the keyboard would stay up over the next page.
+    Keyboard.dismiss();
     setNotice(null);
     startWork(async () => {
       try {
@@ -68,6 +70,7 @@ function AskForm() {
 
   return (
     <Screen
+      shortWash={typing}
       footer={
         <BrushButton
           label="Show me 3 looks"
@@ -76,13 +79,13 @@ function AskForm() {
         />
       }
     >
-      <Hero short={notice !== null} disabled={busy} />
+      <Hero typing={typing} short={notice !== null} disabled={busy} />
       {notice !== null && (
         <View style={styles.notice}>
           <Notice>{notice}</Notice>
         </View>
       )}
-      <StitchedPaper tape style={styles.card}>
+      <StitchedPaper tape={!typing} style={styles.card}>
         <Heading level="2" size="md" maxFontSizeMultiplier={MAX_SCRIPT_SCALE}>
           {QUESTION}
         </Heading>
@@ -93,7 +96,7 @@ function AskForm() {
             value={words}
             disabled={busy}
             onChangeText={setWords}
-            // Return puts the keyboard away, which bares the main button.
+            // Return is drawn as a done key: it puts the keyboard away.
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
             style={styles.words}
@@ -116,38 +119,54 @@ function AskForm() {
   );
 }
 
-/** The sketch, with the question and the ways to the other two pages beside it. */
-function Hero({ short, disabled }: { readonly short: boolean; readonly disabled: boolean }) {
+/**
+ * The sketch, with the question and the ways to the other two pages beside it. While typing it is
+ * small and leaves those ways out, so that the card and the main button fit above the keyboard. The
+ * sketch and question stay mounted through that, so iOS moves them along with the keyboard.
+ */
+function Hero({
+  typing,
+  short,
+  disabled,
+}: {
+  readonly typing: boolean;
+  readonly short: boolean;
+  readonly disabled: boolean;
+}) {
   const color = useBrandColor();
   return (
-    <View style={[styles.hero, short && styles.shortHero]}>
-      <View style={styles.figure}>
-        <Figure />
+    <View style={[styles.hero, short && styles.shortHero, typing && styles.typingHero]}>
+      <View style={[styles.figure, typing && styles.typingFigure]}>
+        <Figure width={typing ? 200 : undefined} />
       </View>
-      <View style={styles.wordmark}>
-        <Wordmark width={126} />
-      </View>
-      <View style={styles.pages}>
-        <Tag
-          label="Lookbook"
-          tone="white"
-          disabled={disabled}
-          tilt={-4}
-          onPress={() => router.push('/lookbook')}
-        />
-        <Tag
-          label="Closet"
-          tone="white"
-          disabled={disabled}
-          tilt={3}
-          onPress={() => router.push('/closet')}
-        />
-      </View>
+      {!typing && (
+        <>
+          <View style={styles.wordmark}>
+            <Wordmark width={126} />
+          </View>
+          <View style={styles.pages}>
+            <Tag
+              label="Lookbook"
+              tone="white"
+              disabled={disabled}
+              tilt={-4}
+              onPress={() => router.push('/lookbook')}
+            />
+            <Tag
+              label="Closet"
+              tone="white"
+              disabled={disabled}
+              tilt={3}
+              onPress={() => router.push('/closet')}
+            />
+          </View>
+        </>
+      )}
       <Heading
         level="1"
         // It fills the space beside the sketch at its drawn size.
         maxFontSizeMultiplier={1}
-        style={[styles.question, { color: color('headline') }]}
+        style={[styles.question, typing && styles.typingQuestion, { color: color('headline') }]}
       >
         {'What\nare we\nwearing?'}
       </Heading>
@@ -167,20 +186,33 @@ function Picture({
   return (
     <View style={styles.picture}>
       <View style={styles.print}>
-        <Print size="small" tilt={3}>
+        <Print size="small" tape tilt={4}>
           <Image source={uri} style={styles.photo} accessible accessibilityLabel="Your picture" />
         </Print>
       </View>
-      <Springy
+      <BrushDab
+        icon="remove"
         accessibilityLabel="Remove the picture"
         disabled={disabled}
         onPress={onRemove}
         style={styles.remove}
-      >
-        <Icon name="remove" size={18} color="accent" />
-      </Springy>
+      />
     </View>
   );
+}
+
+/** Never on web, which doesn't tell: there the screen stays as it is. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    // These come before the keyboard moves, so the screen moves along with it.
+    const listeners = [
+      Keyboard.addListener('keyboardWillShow', () => setOpen(true)),
+      Keyboard.addListener('keyboardWillHide', () => setOpen(false)),
+    ];
+    return () => listeners.forEach((listener) => listener.remove());
+  }, []);
+  return open;
 }
 
 const styles = StyleSheet.create({
@@ -193,6 +225,9 @@ const styles = StyleSheet.create({
   wordmark: { position: 'absolute', right: 20, top: 6 },
   pages: { position: 'absolute', right: 14, top: 94, alignItems: 'flex-end', gap: 6 },
   question: { position: 'absolute', right: 4, top: 240, fontSize: 40, lineHeight: 40 },
+  typingHero: { height: 140 },
+  typingFigure: { left: 8, top: -16 },
+  typingQuestion: { right: 44, top: 6, fontSize: 38, lineHeight: 38 },
   notice: { marginBottom: 18 },
   // As drawn, and taller where the screen is.
   card: { flexGrow: 1, minHeight: 222 },
@@ -214,10 +249,11 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     fontWeight: 500,
   },
-  // Beside the heading's foot and over the card's margin, so that the card stays its size.
-  picture: { flexDirection: 'row', marginTop: -8, marginRight: -14 },
-  print: { width: 68 },
+  // Reaches over what is around it, so that the card stays its size.
+  picture: { marginTop: -4, marginRight: -4, marginBottom: -9 },
+  print: { width: 72 },
   photo: { flex: 1 },
-  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  // Over the print's corner.
+  remove: { position: 'absolute', top: -24, right: -24 },
   sources: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginLeft: -4 },
 });
