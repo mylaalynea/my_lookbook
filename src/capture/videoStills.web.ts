@@ -1,6 +1,5 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
 
-import { canvasUri } from './canvasUri';
 import { stillTimes } from './stillTimes';
 
 /** The browser's version of `videoStills.ts`. */
@@ -42,11 +41,10 @@ function nextEvent(video: HTMLVideoElement, name: 'loadeddata' | 'seeked'): Prom
 }
 
 async function currentFrame(video: HTMLVideoElement): Promise<string> {
-  const canvas = document.createElement('canvas');
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
+  // Not a canvas element: Chromium can hold back each of its `toBlob()` calls for about a second.
+  const canvas = new OffscreenCanvas(video.videoWidth, video.videoHeight);
   const context = canvas.getContext('2d');
   if (!context) throw new Error('No canvas to draw the video on');
   context.drawImage(video, 0, 0);
-  return canvasUri(canvas, 'image/jpeg', 1);
+  return URL.createObjectURL(await canvas.convertToBlob({ type: 'image/jpeg', quality: 1 }));
 }

@@ -4,7 +4,7 @@ import { Redirect, router } from 'expo-router';
 import { useEffect, useState, useTransition } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
-import { captureNotice, type Captured, choosePhotos, takePhoto } from '../capture/capture';
+import { captureNotice, type Captured, choosePhoto, takePhoto } from '../capture/capture';
 import { discard } from '../capture/discard';
 import { useCloset } from '../closet/garment';
 import { usePerson } from '../person/person';
@@ -136,12 +136,7 @@ function AskForm() {
         </View>
         <View style={styles.sources}>
           <Tag label="Camera" disabled={busy} onPress={() => addPicture(takePhoto)} />
-          <Tag
-            label="Photos"
-            disabled={busy}
-            tilt={2}
-            onPress={() => addPicture(() => choosePhotos({ multiple: false }))}
-          />
+          <Tag label="Photos" disabled={busy} tilt={2} onPress={() => addPicture(choosePhoto)} />
         </View>
         {unchosen && (
           <View style={styles.unchosenTag}>

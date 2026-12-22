@@ -3,9 +3,10 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import type { DescribeGarment } from '../ai/contract';
 import { closetNow, garmentStore } from './garment';
 import {
-  addGarments,
+  addGarment,
   loadGarment,
   loadReadGarments,
+  reserveAddedAt,
   readGarments,
   removeGarment,
   resumeReading,
@@ -27,6 +28,10 @@ jest.mock('../photos/photoStore', () => ({
 }));
 
 const top = { kind: 'top', summary: 'white shirt' } as const;
+const addGarments = async (photos: string[]) => {
+  const addedAt = reserveAddedAt(photos.length);
+  await Promise.all(photos.map((photo, index) => addGarment(photo, addedAt[index]!)));
+};
 const statuses = () => closetNow().map((garment) => garment.reading.status);
 
 beforeEach(() => {
@@ -36,12 +41,15 @@ beforeEach(() => {
   jest.spyOn(console, 'error').mockReset();
 });
 
-describe('addGarments', () => {
+describe('addGarment', () => {
   it('puts the photos in the closet in order, then has each one read', async () => {
+    const answer = Promise.withResolvers<typeof top>();
+    mockDescribe.mockReturnValue(answer.promise);
     await addGarments(['a', 'b', 'c']);
     expect(closetNow().map((garment) => garment.photoId)).toEqual(['kept a', 'kept b', 'kept c']);
     expect(statuses()).toEqual(['waiting', 'waiting', 'waiting']);
 
+    answer.resolve(top);
     await readGarments();
     expect(closetNow().map((garment) => garment.reading)).toEqual(
       Array(3).fill({ status: 'read', description: top }),
@@ -65,11 +73,21 @@ describe('adding twice at the same moment', () => {
   });
 });
 
+describe('reserveAddedAt', () => {
+  it('counts garments that are still on their way', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+    const first = reserveAddedAt(3);
+    const second = reserveAddedAt(2);
+    jest.mocked(Date.now).mockRestore();
+    expect(second[0]).toBeGreaterThan(first[2]!);
+  });
+});
+
 describe('readGarments', () => {
   it('marks a garment that can not be read, and tries only that one again', async () => {
     mockDescribe.mockRejectedValueOnce(new Error('too dark'));
     await addGarments(['dark', 'fine']);
-    await readGarments();
+    await new Promise((resolve) => setImmediate(resolve));
     expect(statuses()).toEqual(['failed', 'read']);
     expect(console.error).toHaveBeenCalledTimes(1);
 

@@ -8,8 +8,10 @@ import {
   captureAndSave,
   captureNotice,
   type Captured,
-  choosePhotos,
+  choosePhoto,
   filmPerson,
+  type PickedPhotos,
+  pickPhotos,
   takePhoto,
 } from './capture';
 import { discard } from './discard';
@@ -89,32 +91,52 @@ describe('takePhoto', () => {
   });
 });
 
-describe('choosePhotos', () => {
-  it('keeps the photos that open, in order, and counts the others', async () => {
-    picker.launchImageLibraryAsync.mockResolvedValue(picked('a', 'bad 1', 'b', 'bad 2'));
-    expect(await choosePhotos({ multiple: true })).toEqual({
-      status: 'taken',
-      photos: ['small a', 'small b'],
-      unreadable: 2,
-    });
-    // Two for each photo that opened, one for each that didn't.
-    expect(release).toHaveBeenCalledTimes(6);
-    expect(discarded()).toEqual(['a', 'bad 1', 'b', 'bad 2']);
-  });
-
+describe('choosePhoto', () => {
   it('counts a file the picker itself rejects', async () => {
     picker.launchImageLibraryAsync.mockRejectedValue(new Error('Unsupported file type'));
-    expect(await choosePhotos({ multiple: true })).toEqual({
-      status: 'taken',
-      photos: [],
-      unreadable: 1,
-    });
+    expect(await choosePhoto()).toEqual({ status: 'taken', photos: [], unreadable: 1 });
   });
 
   it('needs no camera access', async () => {
     allowCamera(false);
     picker.launchImageLibraryAsync.mockResolvedValue(canceled);
-    expect(await choosePhotos({ multiple: false })).toEqual({ status: 'canceled' });
+    expect(await choosePhoto()).toEqual({ status: 'canceled' });
+  });
+});
+
+describe('pickPhotos', () => {
+  const opened = async (picked: PickedPhotos) =>
+    picked.status === 'taken' ? Promise.all(picked.photos) : picked.status;
+
+  it('gives every photo in order, with null for one that does not open', async () => {
+    picker.launchImageLibraryAsync.mockResolvedValue(picked('a', 'bad 1', 'b', 'bad 2'));
+    expect(await opened(await pickPhotos('library'))).toEqual(['small a', null, 'small b', null]);
+    expect(picker.launchImageLibraryAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ allowsMultipleSelection: true }),
+    );
+    // Two for each photo that opened, one for each that didn't.
+    expect(release).toHaveBeenCalledTimes(6);
+    expect(discarded()).toEqual(['a', 'bad 1', 'b', 'bad 2']);
+  });
+
+  it('settles before the photos are open, and opens one at a time', async () => {
+    const slow = Promise.withResolvers<never>();
+    manipulate.mockImplementation((() => ({
+      release,
+      renderAsync: () => slow.promise,
+    })) as unknown as typeof ImageManipulator.manipulate);
+    picker.launchImageLibraryAsync.mockResolvedValue(picked('a', 'b'));
+    const picking = await pickPhotos('library');
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(manipulate).toHaveBeenCalledTimes(1);
+    slow.reject(new Error('unknown format'));
+    expect(await opened(picking)).toEqual([null, null]);
+    expect(manipulate).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not open a camera the person refused', async () => {
+    allowCamera(false);
+    expect(await opened(await pickPhotos('camera'))).toBe('blocked');
   });
 });
 
@@ -167,6 +189,7 @@ describe('captureNotice', () => {
     expect(captureNotice({ status: 'taken', photos: [], unreadable: 1 })).toMatch(
       /couldn't be opened/,
     );
+    expect(captureNotice({ status: 'taken', photos: [], unreadable: 2 })).toMatch(/^Those /);
     expect(captureNotice({ status: 'taken', photos: ['a'], unreadable: 1 })).toMatch(/^1 file /);
     expect(captureNotice({ status: 'taken', photos: ['a'], unreadable: 2 })).toMatch(/^2 files /);
   });

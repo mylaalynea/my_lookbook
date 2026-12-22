@@ -2,15 +2,14 @@ import { Dialog } from '@reactive/silk-native';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { captureAndSave, type Captured, choosePhotos, takePhoto } from '../capture/capture';
 import { barePanel } from '../ui/barePanel';
 import { Notice } from '../ui/Notice';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
-import { addGarments } from './readGarments';
+import { useAddClothes } from './adding';
 import { useClosetChange } from './useClosetChange';
 
-/** Asks where the photos come from and adds them to the closet. */
+/** Asks where the photos come from. It closes once they are picked, and they are added after that. */
 export function AddClothesSheet({
   open,
   onOpenChange,
@@ -20,8 +19,8 @@ export function AddClothesSheet({
 }) {
   const insets = useSafeAreaInsets();
   const { busy, notice, change, close } = useClosetChange(onOpenChange);
-  const addFrom = (capture: () => Promise<Captured>) =>
-    void change(() => captureAndSave(capture, addGarments));
+  const addClothes = useAddClothes();
+  const addFrom = (source: 'camera' | 'library') => void change(() => addClothes(source));
 
   return (
     <Dialog.Root open={open} onOpenChange={close}>
@@ -33,13 +32,8 @@ export function AddClothesSheet({
         <StitchedPaper style={styles.paper}>
           <Dialog.Title>Add clothes</Dialog.Title>
           <View style={styles.sources}>
-            <Tag label="Camera" disabled={busy} onPress={() => addFrom(takePhoto)} />
-            <Tag
-              label="Photos"
-              tilt={2}
-              disabled={busy}
-              onPress={() => addFrom(() => choosePhotos({ multiple: true }))}
-            />
+            <Tag label="Camera" disabled={busy} onPress={() => addFrom('camera')} />
+            <Tag label="Photos" tilt={2} disabled={busy} onPress={() => addFrom('library')} />
           </View>
         </StitchedPaper>
       </Dialog.Content>

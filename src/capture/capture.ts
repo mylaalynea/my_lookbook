@@ -1,4 +1,3 @@
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import {
   CameraType,
   launchCameraAsync,
@@ -9,9 +8,8 @@ import {
 import { brand } from '../brand/brand';
 import type { PhotoUri } from '../photos/photo';
 import { discard } from './discard';
-import { openHeic } from './openHeic';
 import { photoFromCamera, photosFromLibrary, type Picked, type PickedPhoto } from './photoPicker';
-import { putOnWhite } from './putOnWhite';
+import { toPhoto } from './toPhoto';
 import { forEachStill } from './videoStills';
 
 export type Captured =
@@ -21,28 +19,29 @@ export type Captured =
   | { readonly status: 'blocked' }; // the person refused camera access
 
 const LONGEST_FILM_SECONDS = 15;
-const LONGEST_PHOTO_SIDE = 1280;
+
+/** What the person picked, known as soon as they have, while the photos are still being opened. */
+export type PickedPhotos =
+  /** In the order picked. Each settles when it is ready: null for one this device can't open. */
+  | { readonly status: 'taken'; readonly photos: readonly Promise<PhotoUri | null>[] }
+  | Exclude<Captured, { readonly status: 'taken' }>;
 
 export function takePhoto(): Promise<Captured> {
-  return withCamera(photoFromCamera, photosFrom);
+  return onceOpened(takeOne());
 }
 
-export function choosePhotos({ multiple }: { readonly multiple: boolean }): Promise<Captured> {
-  return capture(() => photosFromLibrary({ multiple }), photosFrom);
+export function choosePhoto(): Promise<Captured> {
+  return onceOpened(chooseFromLibrary({ multiple: false }));
+}
+
+/** For many photos, which take a while: the camera gives one, the library any number. */
+export function pickPhotos(from: 'camera' | 'library'): Promise<PickedPhotos> {
+  return from === 'camera' ? takeOne() : chooseFromLibrary({ multiple: true });
 }
 
 /** Films up to 15 seconds and returns 8 evenly spaced stills. The video itself is not kept. */
 export function filmPerson(): Promise<Captured> {
-  return withCamera(
-    () =>
-      launchCameraAsync({
-        mediaTypes: ['videos'],
-        // The screen faces the person, who films alone and has to see that all of them is in view.
-        cameraType: CameraType.front,
-        videoMaxDuration: LONGEST_FILM_SECONDS,
-      }),
-    stillsFrom,
-  );
+  return withCamera(filmAndRead);
 }
 
 /** What to tell the person, or null when all went well. */
@@ -54,13 +53,24 @@ export function captureNotice(captured: Captured): string | null {
       return `${brand.name} can't use the camera. Open the iPhone's Settings and allow Camera for ${brand.name}.`;
     case 'taken': {
       const { photos, unreadable } = captured;
-      if (unreadable === 0) return null;
-      if (photos.length === 0) return "That couldn't be opened. Try another one.";
-      return unreadable === 1
-        ? "1 file couldn't be opened, so it was left out."
-        : `${unreadable} files couldn't be opened, so they were left out.`;
+      return unreadableNotice({ opened: photos.length, unreadable });
     }
   }
+}
+
+export function unreadableNotice({
+  opened,
+  unreadable,
+}: {
+  readonly opened: number;
+  readonly unreadable: number;
+}): string | null {
+  if (unreadable === 0) return null;
+  if (opened === 0 && unreadable === 1) return "That couldn't be opened. Try another one.";
+  if (opened === 0) return "Those couldn't be opened. Try other ones.";
+  return unreadable === 1
+    ? "1 file couldn't be opened, so it was left out."
+    : `${unreadable} files couldn't be opened, so they were left out.`;
 }
 
 export interface SaveOutcome {
@@ -80,45 +90,61 @@ export async function captureAndSave(
   return { saved, notice: captureNotice(captured) };
 }
 
-type PickAssets<Asset> = () => Promise<Picked<Asset>>;
-type ReadAsset<Asset> = (asset: Asset) => Promise<PhotoUri[]>;
+function takeOne(): Promise<PickedPhotos> {
+  return withCamera(() => openPicked(photoFromCamera));
+}
 
-async function withCamera<Asset>(
-  pick: PickAssets<Asset>,
-  read: ReadAsset<Asset>,
-): Promise<Captured> {
+function chooseFromLibrary(options: { readonly multiple: boolean }): Promise<PickedPhotos> {
+  return openPicked(() => photosFromLibrary(options));
+}
+
+async function withCamera<Result>(
+  capture: () => Promise<Result>,
+): Promise<Result | { readonly status: 'blocked' }> {
   const { granted } = await requestCameraPermissionsAsync();
-  if (!granted) return { status: 'blocked' };
-  return capture(pick, read);
+  return granted ? capture() : { status: 'blocked' };
 }
 
-async function capture<Asset>(pick: PickAssets<Asset>, read: ReadAsset<Asset>): Promise<Captured> {
-  let picked: Picked<Asset>;
-  try {
-    picked = await pick();
-  } catch (error) {
-    // One file the picker can't read rejects everything picked with it, without saying how many.
-    console.warn('The picker could not read a file', error);
-    return { status: 'taken', photos: [], unreadable: 1 };
-  }
+async function openPicked(pick: () => Promise<Picked<PickedPhoto>>): Promise<PickedPhotos> {
+  const picked = await orUnreadable(pick());
+  // One file the picker can't read rejects everything picked with it, without saying how many.
+  if (!picked) return { status: 'taken', photos: [Promise.resolve(null)] };
   if (picked.canceled) return { status: 'canceled' };
-
-  const photos: PhotoUri[] = [];
-  let unreadable = 0;
-  // One at a time: each full-size picture takes tens of megabytes while it is open.
-  for (const asset of picked.assets) {
-    try {
-      photos.push(...(await read(asset)));
-    } catch (error) {
-      console.warn('Could not open a picked file', error);
-      unreadable += 1;
-    }
-  }
-  return { status: 'taken', photos, unreadable };
+  return { status: 'taken', photos: picked.assets.map(({ uri }) => orUnreadable(toPhoto(uri))) };
 }
 
-async function photosFrom({ uri }: PickedPhoto): Promise<PhotoUri[]> {
-  return [await toPhoto(await openHeic(uri, LONGEST_PHOTO_SIDE))];
+async function onceOpened(picking: Promise<PickedPhotos>): Promise<Captured> {
+  const picked = await picking;
+  if (picked.status !== 'taken') return picked;
+  const opened = await Promise.all(picked.photos);
+  const photos = opened.filter((photo) => photo !== null);
+  return { status: 'taken', photos, unreadable: opened.length - photos.length };
+}
+
+async function filmAndRead(): Promise<Captured> {
+  const unreadable: Captured = { status: 'taken', photos: [], unreadable: 1 };
+  const picked = await orUnreadable(
+    launchCameraAsync({
+      mediaTypes: ['videos'],
+      // The screen faces the person, who films alone and has to see that all of them is in view.
+      cameraType: CameraType.front,
+      videoMaxDuration: LONGEST_FILM_SECONDS,
+    }),
+  );
+  if (!picked) return unreadable;
+  if (picked.canceled) return { status: 'canceled' };
+  const photos = await orUnreadable(stillsFrom(picked.assets[0]!));
+  return photos ? { status: 'taken', photos, unreadable: 0 } : unreadable;
+}
+
+/** Null, and a warning, for what this device can't open. */
+async function orUnreadable<Opened>(opening: Promise<Opened>): Promise<Opened | null> {
+  try {
+    return await opening;
+  } catch (error) {
+    console.warn('Could not open a picked file', error);
+    return null;
+  }
 }
 
 async function stillsFrom(video: ImagePickerAsset): Promise<PhotoUri[]> {
@@ -134,28 +160,5 @@ async function stillsFrom(video: ImagePickerAsset): Promise<PhotoUri[]> {
     throw error;
   } finally {
     discard(video.uri);
-  }
-}
-
-/**
- * Turns a temporary picture (the picker's own copy, or a still) into a JPEG on white that is small
- * enough to keep and to send, and discards the temporary one. A smaller picture is not enlarged.
- */
-async function toPhoto(temporary: string): Promise<PhotoUri> {
-  const context = ImageManipulator.manipulate(temporary, {
-    maxWidth: LONGEST_PHOTO_SIDE,
-    maxHeight: LONGEST_PHOTO_SIDE,
-  });
-  try {
-    const image = await context.renderAsync();
-    try {
-      putOnWhite(image);
-      return (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 })).uri;
-    } finally {
-      image.release();
-    }
-  } finally {
-    context.release();
-    discard(temporary);
   }
 }

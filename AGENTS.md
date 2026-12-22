@@ -88,6 +88,8 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
   `static key`, and give a new field a fallback: the person's saved records don't have it.
 - Photos: records hold the id that `savePhoto` returns, never an address, and `StoredPhoto` draws it.
   Don't delete photos or records: saved looks point to them.
+- Make pictures on web with `OffscreenCanvas`, in a worker when there can be many
+  (`src/capture/toPhoto.web.ts`): Chromium can hold back each `canvas.toBlob()` for a second.
 - In a component, write `onPress={() => void start()}` for an async handler, not `onPress={start}`.
   After awaited work, navigate only if `useNavigation().isFocused()`: the person may have left.
 - An image in `assets/` needs a file without `@2x` or `@3x` in its name: with only those, web gets a
@@ -106,8 +108,6 @@ Where Playwright's own browser can't be downloaded, point the layout check at a 
 - Jest's `transformIgnorePatterns` must let `standard-navigation` through, or no test can import
   `expo-router`.
 - A callback parameter named `use` fails lint, which takes it for React's `use`.
-- In the browser checks, saving pictures is slow after a file picker opens (`e2e/flow.spec.ts` says
-  why). That is the browser, not the app.
 
 When you work out a non-obvious procedure or trap, write it down briefly in the same task: in this
 file, or where its topic lives with a link from here.

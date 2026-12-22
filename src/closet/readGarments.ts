@@ -8,19 +8,29 @@ import { locatePhoto } from '../photos/photoStore';
 import type { RecordOf } from '../records/recordStore';
 import { closetNow, garmentStore, isInCloset, type Garment, type GarmentReading } from './garment';
 
-/** Settles once the garments are in the closet. The AI goes on reading them after that. */
-export async function addGarments(photos: readonly PhotoUri[]): Promise<void> {
-  const photoIds = await keepPhotos(photos);
+let lastReserved = 0;
+
+/**
+ * An `addedAt` for each of this many garments still to be added, in order. They come after every
+ * garment already there and every one still on its way.
+ */
+export function reserveAddedAt(count: number): number[] {
   const lastAddedAt = Math.max(0, ...garmentStore.all().map((garment) => garment.addedAt));
-  // After every garment already there, even one added in this same millisecond.
-  const firstAddedAt = Math.max(Date.now(), lastAddedAt + 1);
-  photoIds.forEach((photoId, index) => putUnread({ photoId, addedAt: firstAddedAt + index }));
-  void readGarments();
+  // They can be ahead of the clock: several share a millisecond.
+  const first = Math.max(Date.now(), lastAddedAt + 1, lastReserved + 1);
+  lastReserved = first + count - 1;
+  return Array.from({ length: count }, (_, index) => first + index);
+}
+
+/** Settles once the garment is in the closet. The AI goes on reading it after that. */
+export async function addGarment(photo: PhotoUri, addedAt: number): Promise<void> {
+  const [photoId] = await keepPhotos([photo]);
+  void startReading([putUnread({ photoId: photoId!, addedAt })]);
 }
 
 /**
  * Puts a garment with the new photo in the old one's place. The old one stays as it was for the
- * looks made with it. Settles as `addGarments` does.
+ * looks made with it. Settles as `addGarment` does.
  */
 export async function retakeGarment(id: string, photo: PhotoUri): Promise<void> {
   const [photoId] = await keepPhotos([photo]);
@@ -51,13 +61,15 @@ function getGarment(id: string): RecordOf<Garment> {
   return garment;
 }
 
-function putUnread(garment: Pick<Garment, 'photoId' | 'addedAt'>): void {
-  garmentStore.put({
+function putUnread(garment: Pick<Garment, 'photoId' | 'addedAt'>): RecordOf<Garment> {
+  const unread: RecordOf<Garment> = {
     ...garment,
     id: uuid.v4(),
     reading: { status: 'waiting' },
     removedAt: null,
-  });
+  };
+  garmentStore.put(unread);
+  return unread;
 }
 
 /**
@@ -74,7 +86,10 @@ export async function resumeReading(): Promise<void> {
 }
 
 async function readThose(isMeant: (garment: RecordOf<Garment>) => boolean): Promise<void> {
-  const garments = closetNow().filter(isMeant);
+  await startReading(closetNow().filter(isMeant));
+}
+
+async function startReading(garments: readonly RecordOf<Garment>[]): Promise<void> {
   await Promise.all(
     garments.map((garment) => singleFlight(garment.id, () => readGarment(garment))),
   );
