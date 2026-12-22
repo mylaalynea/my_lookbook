@@ -5,9 +5,11 @@ import { StyleSheet, View } from 'react-native';
 import { goBack } from '../navigation/goBack';
 import { StoredPhoto } from '../photos/StoredPhoto';
 import { BrushButton } from '../ui/BrushButton';
-import { Figure } from '../ui/Figure';
+import { Figure, FIGURE_SHAPE } from '../ui/Figure';
 import { Print } from '../ui/Print';
 import { Screen } from '../ui/Screen';
+import { clamp } from '../ui/screenRoom';
+import { useScreenRoom } from '../ui/useScreenRoom';
 import { Wordmark } from '../ui/Wordmark';
 import { type LookRequest, requestTitle, savedPhotoId, useLookbook } from './lookRequest';
 
@@ -26,10 +28,11 @@ export function LookbookScreen() {
 }
 
 function Empty() {
+  const room = useScreenRoom();
   return (
     <View style={styles.empty}>
-      {/* Leaves room for the words above the button on the smallest iPhone. */}
-      <Figure width={215} />
+      {/* Leaves room for the lettering above it and the words under it. */}
+      <Figure width={clamp((room.content - 170) / FIGURE_SHAPE, 120, 215)} />
       <Heading level="2" size="lg">
         Nothing saved yet
       </Heading>

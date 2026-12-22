@@ -7,21 +7,18 @@ import { sketch } from '../../assets/ui';
 const FADES_FROM = 0.67;
 const FADED_AT = 0.78;
 
+/** Its height over its width. Nothing shows below the fade, so the drawing ends there too. */
+export const FIGURE_SHAPE = (sketch.height * FADED_AT) / sketch.width;
+
 /** The sketch of the woman, fading out toward the bottom. Decoration: screen readers skip it. */
-export function Figure({
-  width = 340,
-}: {
-  /** The lookbook's is 176. */
-  readonly width?: number;
-}) {
+export function Figure({ width }: { readonly width: number }) {
   const id = useId();
-  // Nothing shows below here, so the drawing ends there too.
-  const height = sketch.height * FADED_AT;
+  const height = sketch.width * FIGURE_SHAPE;
   const box = { x: 0, y: 0, width: sketch.width, height };
   return (
     <Svg
       width={width}
-      height={(width * height) / sketch.width}
+      height={width * FIGURE_SHAPE}
       viewBox={`0 0 ${sketch.width} ${height}`}
       pointerEvents="none"
       aria-hidden

@@ -10,14 +10,19 @@ import { Icon } from '../ui/Icon';
 import { Notice } from '../ui/Notice';
 import { Print } from '../ui/Print';
 import { Screen } from '../ui/Screen';
+import { useScreenRoom } from '../ui/useScreenRoom';
 import { useFilming } from './filming';
 import { usePerson } from './person';
+
+/** The title, the words under it, and the space around the print. */
+const AROUND_PRINT = 160;
 
 /** Films the person: once at setup, and again when they want a new video. */
 export function FilmScreen() {
   const person = usePerson();
   const still = person?.stillIds[0];
   const navigation = useNavigation();
+  const maxHeight = useScreenRoom().content - AROUND_PRINT;
   const { film, underWay, notice } = useFilming();
   const filmAndLeave = async () => {
     const filmed = await film();
@@ -44,7 +49,13 @@ export function FilmScreen() {
         </View>
       )}
       <View style={styles.print}>
-        <Print size="large" tilt={1.5} tape label={underWay ? 'Developing' : 'Just you'}>
+        <Print
+          size="large"
+          fit={{ drawn: 273, maxHeight }}
+          tilt={1.5}
+          tape
+          label={underWay ? 'Developing' : 'Just you'}
+        >
           {still ? (
             <StoredPhoto id={still} style={styles.still} accessibilityLabel="You" />
           ) : (

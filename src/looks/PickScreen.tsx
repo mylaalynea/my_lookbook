@@ -17,6 +17,7 @@ import { PrintChoice } from '../ui/PrintChoice';
 import { Screen } from '../ui/Screen';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
+import { useScreenRoom } from '../ui/useScreenRoom';
 import {
   type Look,
   type LookPicture,
@@ -33,11 +34,17 @@ const moodNames: Record<Mood, string> = {
   adventurous: 'Adventurous',
 };
 
-/** How far down each small print its "Try again" is. Side by side, one tag would cover the next. */
-const retryTops: Record<Mood, number> = { safe: 38, bolder: 80, adventurous: 38 };
+/** How far each small print's "Try again" is above the foot of its label. Level, one tag would cover the next. */
+const retryBottoms: Record<Mood, number> = { safe: 78, bolder: 36, adventurous: 78 };
+
+/** The small prints get smaller in a short window, as long as "Adventurous" fits under one. */
+const LEAST_CHOICES_WIDTH = 320;
 
 /** Degrees each small print is turned. */
 const choiceTilts: Record<Mood, number> = { safe: -3, bolder: 2, adventurous: -1.5 };
+
+/** The title, the row of small prints, and the space around the large one. */
+const AROUND_LARGE = 280;
 
 /** One request's three looks, filling in as they arrive: one large, all three small under it. */
 export function PickScreen() {
@@ -49,6 +56,8 @@ export function PickScreen() {
 }
 
 function PickLook({ request: { id, outfits } }: { readonly request: LookRequest }) {
+  const { content } = useScreenRoom();
+  const maxHeight = content - AROUND_LARGE;
   const pictures = picturesOf(outfits);
   const ready = MOODS.filter((mood) => pictures[mood].status === 'ready');
   const developing = MOODS.filter((mood) => pictures[mood].status === 'developing').length;
@@ -128,19 +137,22 @@ function PickLook({ request: { id, outfits } }: { readonly request: LookRequest 
             <LargeLook
               name={moodNames[shown]}
               look={outfits.looks[shown]}
+              maxHeight={maxHeight}
               developing={developing}
               newLooks={
                 <Tag label="3 new looks" tilt={2} disabled={askedAgain} onPress={newLooks} />
               }
             />
           ) : (
-            <View style={styles.waiting}>
-              <Print size="large" tape tilt={-1.5} label="Developing">
-                <DevelopingPhoto />
-              </Print>
-            </View>
+            <Print size="large" fit={{ drawn: 235, maxHeight }} tape tilt={-1.5} label="Developing">
+              <DevelopingPhoto />
+            </Print>
           )}
-          <View role="radiogroup" aria-label="Looks" style={styles.choices}>
+          <View
+            role="radiogroup"
+            aria-label="Looks"
+            style={[styles.choices, { maxWidth: Math.max(LEAST_CHOICES_WIDTH, content - 200) }]}
+          >
             {MOODS.map((mood) => (
               <Choice
                 key={mood}
@@ -196,11 +208,14 @@ function NoLooks({
 function LargeLook({
   name,
   look: { outfit, picture },
+  maxHeight,
   developing,
   newLooks,
 }: {
   readonly name: string;
   readonly look: Look;
+  /** The most its print may take. */
+  readonly maxHeight: number;
   /** How many of the other looks are still being made. */
   readonly developing: number;
   /** The way to three others, shown once none is being made. */
@@ -209,8 +224,8 @@ function LargeLook({
   const color = useBrandColor();
   return (
     <View style={styles.look}>
-      <View style={styles.large}>
-        <Print size="large" tape tilt={-1.5} label={name}>
+      <View>
+        <Print size="large" fit={{ drawn: 218, maxHeight }} tape tilt={-1.5} label={name}>
           {picture.status === 'ready' && (
             <StoredPhoto id={picture.photoId} accessibilityLabel={`${name} look`} />
           )}
@@ -305,7 +320,7 @@ function Choice({
         <SmallLook mood={mood} picture={picture} />
       </PrintChoice>
       {picture.status === 'failed' && (
-        <View style={[styles.retry, { top: retryTops[mood] }]}>
+        <View style={[styles.retry, { bottom: retryBottoms[mood] }]}>
           <Tag
             label="Try again"
             accessibilityLabel={`Try the ${name} look again`}
@@ -320,12 +335,10 @@ function Choice({
 }
 
 const styles = StyleSheet.create({
-  waiting: { width: 235, alignSelf: 'center' },
   notice: { marginBottom: 12 },
   waitingNote: { minHeight: 68, justifyContent: 'center' },
   waitingWords: { textAlign: 'center', fontSize: 17, lineHeight: 24, fontWeight: 500 },
   look: { flexDirection: 'row', gap: 14, marginLeft: 4 },
-  large: { width: 218 },
   beside: { flex: 1 },
   fromCloset: { fontSize: 26, lineHeight: 26, marginBottom: 12 },
   pieces: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, rowGap: 10 },
@@ -336,9 +349,16 @@ const styles = StyleSheet.create({
   // From near the screen's edge, as far over the large print as it needs to stay on one line.
   newLooks: { marginLeft: -76, marginRight: -14, alignItems: 'flex-end' },
   stillDeveloping: { fontSize: 15, lineHeight: 20, fontWeight: 500 },
-  choices: { flexDirection: 'row', gap: 11, marginTop: 24, marginHorizontal: 8 },
+  choices: {
+    flexDirection: 'row',
+    gap: 11,
+    width: '100%',
+    alignSelf: 'center',
+    marginTop: 24,
+    paddingHorizontal: 8,
+  },
   choice: { flex: 1 },
   // Across the print, and past both its sides.
-  retry: { position: 'absolute', left: -42, right: -20, alignItems: 'center' },
+  retry: { position: 'absolute', left: -52, right: -30, alignItems: 'center' },
   noLooks: { alignItems: 'center', gap: 18, paddingTop: 40 },
 });

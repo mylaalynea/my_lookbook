@@ -17,12 +17,20 @@ import { MAX_SCRIPT_SCALE } from '../ui/parts/Handwriting';
 import { useBrandColor } from '../ui/parts/useBrandColor';
 import { Print } from '../ui/Print';
 import { Screen } from '../ui/Screen';
+import { clamp } from '../ui/screenRoom';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { Tag } from '../ui/Tag';
+import { useScreenRoom } from '../ui/useScreenRoom';
 import { Wordmark } from '../ui/Wordmark';
 import { type LookRequest, useUnchosenRequest } from './lookRequest';
 import { askForLooks } from './looks';
 import { UnchosenPrints, UnchosenTag } from './UnchosenLooks';
+
+/** The card as drawn. In the shortest windows it is only as tall as what is on it. */
+const CARD_HEIGHT = 222;
+
+/** A notice of two lines and the space under it. */
+const NOTICE_HEIGHT = 82;
 
 const QUESTION = 'Tell me, or send a picture';
 
@@ -44,6 +52,15 @@ function AskForm() {
   const typing = useKeyboardOpen();
   const newest = useUnchosenRequest();
   const unchosen = typing ? undefined : newest;
+  const { content } = useScreenRoom();
+  // A notice goes between the hero and the card, in place of what is under the question.
+  const noticeHeight = notice === null ? 0 : NOTICE_HEIGHT;
+  const drawn = HERO_HEIGHT - noticeHeight;
+  const hero = heroLayout({
+    room: content - CARD_HEIGHT - noticeHeight,
+    drawn,
+    unchosen: unchosen !== undefined && notice === null,
+  });
 
   /** The one shown is a temporary picture: it goes once it is sent, replaced or removed. */
   function replacePicture(next: PhotoUri | null) {
@@ -81,7 +98,8 @@ function AskForm() {
 
   return (
     <Screen
-      shortWash={typing}
+      // Typing, it ends where a title's would.
+      washRaised={typing ? 160 : drawn - hero.height}
       footer={
         <BrushButton
           label="Show me 3 looks"
@@ -90,7 +108,7 @@ function AskForm() {
         />
       }
     >
-      <Hero typing={typing} short={notice !== null} disabled={busy} unchosen={unchosen} />
+      <Hero typing={typing} layout={hero} disabled={busy} unchosen={unchosen} />
       {notice !== null && (
         <View style={[styles.notice, unchosen && styles.roomForTag]}>
           <Notice>{notice}</Notice>
@@ -143,28 +161,29 @@ function AskForm() {
  */
 function Hero({
   typing,
-  short,
+  layout: { height, scale, questionTop, withWordmark, withPrints },
   disabled,
   unchosen,
 }: {
   readonly typing: boolean;
-  /** Leaves out what is under the question. */
-  readonly short: boolean;
+  readonly layout: ReturnType<typeof heroLayout>;
   readonly disabled: boolean;
   readonly unchosen: LookRequest | undefined;
 }) {
   const color = useBrandColor();
   return (
-    <View style={[styles.hero, short && styles.shortHero, typing && styles.typingHero]}>
-      <View style={[styles.figure, typing && styles.typingFigure]}>
-        <Figure width={typing ? 200 : undefined} />
+    <View style={[styles.hero, { height }, typing && styles.typingHero]}>
+      <View style={[styles.figure, { left: -38 * scale }, typing && styles.typingFigure]}>
+        <Figure width={typing ? 200 : 340 * scale} />
       </View>
       {!typing && (
         <>
-          <View style={styles.wordmark}>
-            <Wordmark width={126} />
-          </View>
-          <View style={styles.pages}>
+          {withWordmark && (
+            <View style={styles.wordmark}>
+              <Wordmark width={126} />
+            </View>
+          )}
+          <View style={[styles.pages, !withWordmark && styles.pagesFirst]}>
             <Tag
               label="Lookbook"
               tone="white"
@@ -180,8 +199,8 @@ function Hero({
               onPress={() => router.push('/closet')}
             />
           </View>
-          {unchosen && !short && (
-            <View style={styles.unchosenPrints}>
+          {unchosen && withPrints && (
+            <View style={[styles.unchosenPrints, { top: height - PRINTS_HEIGHT }]}>
               <UnchosenPrints request={unchosen} disabled={disabled} />
             </View>
           )}
@@ -191,12 +210,53 @@ function Hero({
         level="1"
         // It fills the space beside the sketch at its drawn size.
         maxFontSizeMultiplier={1}
-        style={[styles.question, typing && styles.typingQuestion, { color: color('headline') }]}
+        style={[
+          styles.question,
+          { top: questionTop, color: color('headline') },
+          typing && styles.typingQuestion,
+        ]}
       >
         {'What\nare we\nwearing?'}
       </Heading>
     </View>
   );
+}
+
+/** The hero as drawn, and the parts of it that a shorter one is laid out around. */
+const HERO_HEIGHT = 454;
+const PRINTS_HEIGHT = 84;
+const QUESTION_HEIGHT = 120;
+/** Where the question can start: under the tags, with the wordmark above those and without it. */
+const UNDER_PAGES = { withWordmark: 202, first: 112 };
+
+/**
+ * Fits the hero in a shorter window. The sketch shrinks with it. The words keep their size and move
+ * closer together, and what is said elsewhere too goes: first the prints, then the wordmark.
+ */
+function heroLayout({
+  room,
+  drawn,
+  unchosen,
+}: {
+  readonly room: number;
+  /** Its height with room to spare. */
+  readonly drawn: number;
+  /** Whether there are looks to go back to, on the hero's foot. */
+  readonly unchosen: boolean;
+}) {
+  const heightWith = (questionTop: number, foot: number) => questionTop + QUESTION_HEIGHT + foot;
+  const withPrints = unchosen && room >= heightWith(UNDER_PAGES.withWordmark, PRINTS_HEIGHT);
+  // The card's tag reaches over the hero's foot.
+  const foot = withPrints ? PRINTS_HEIGHT : unchosen ? 40 : 8;
+  const height = clamp(room, heightWith(UNDER_PAGES.first, foot), drawn);
+  const questionTop = Math.min(240, height - QUESTION_HEIGHT - foot);
+  return {
+    height,
+    scale: height / drawn,
+    questionTop,
+    withWordmark: questionTop >= UNDER_PAGES.withWordmark,
+    withPrints,
+  };
 }
 
 function Picture({
@@ -243,22 +303,21 @@ function useKeyboardOpen() {
 const styles = StyleSheet.create({
   // As wide as the screen, past the page's sides. What is in it is placed as drawn, from the side it
   // sits closest to.
-  hero: { height: 454, marginHorizontal: -18 },
-  // Ends under the question, so that a notice covers only the sketch's foot.
-  shortHero: { height: 372 },
-  figure: { position: 'absolute', left: -38, top: -6 },
+  hero: { marginHorizontal: -18 },
+  figure: { position: 'absolute', top: -6 },
   wordmark: { position: 'absolute', right: 20, top: 6 },
   pages: { position: 'absolute', right: 14, top: 94, alignItems: 'flex-end', gap: 6 },
-  question: { position: 'absolute', right: 4, top: 240, fontSize: 40, lineHeight: 40 },
+  pagesFirst: { top: 2 },
+  question: { position: 'absolute', right: 4, fontSize: 40, lineHeight: 40 },
   typingHero: { height: 140 },
   typingFigure: { left: 8, top: -16 },
   typingQuestion: { right: 44, top: 6, fontSize: 38, lineHeight: 38 },
   // Go on behind the card, which is drawn after them.
-  unchosenPrints: { position: 'absolute', right: 9, top: 370 },
+  unchosenPrints: { position: 'absolute', right: 9 },
   notice: { marginBottom: 18 },
   roomForTag: { marginBottom: 46 },
-  // As drawn, and taller where the screen is.
-  card: { flexGrow: 1, minHeight: 222 },
+  // Takes the height that is left: `CARD_HEIGHT`, and more where the screen is taller.
+  card: { flexGrow: 1 },
   idea: { flexGrow: 1, flexDirection: 'row', gap: 8, paddingTop: 8 },
   words: {
     flex: 1,

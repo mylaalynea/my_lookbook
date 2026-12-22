@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 /**
  * The browser checks: open the exported site (`yarn export:web` first) in a real browser at iPhone
- * sizes, and at one desktop size. `layout.spec.ts` opens every page, empty, in both color schemes;
+ * sizes, and in desktop windows of three heights. `layout.spec.ts` opens every page, empty, in both color schemes;
  * `flow.spec.ts` uses the app from an empty phone to a saved look.
  */
 export default defineConfig({
@@ -36,5 +36,8 @@ export default defineConfig({
     },
     // Only has to fit: the design is for phones.
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
+    // Opening a HEIC photo is the same at any height.
+    { name: 'desktop-short', grepInvert: /HEIC/, use: { viewport: { width: 1280, height: 620 } } },
+    { name: 'desktop-tall', grepInvert: /HEIC/, use: { viewport: { width: 1280, height: 1440 } } },
   ],
 });
