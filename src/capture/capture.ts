@@ -2,21 +2,20 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import {
   CameraType,
   launchCameraAsync,
-  launchImageLibraryAsync,
   requestCameraPermissionsAsync,
   type ImagePickerAsset,
-  type ImagePickerOptions,
-  type ImagePickerResult,
 } from 'expo-image-picker';
 
 import { brand } from '../brand/brand';
 import type { PhotoUri } from '../photos/photo';
 import { discard } from './discard';
+import { openHeic } from './openHeic';
+import { photoFromCamera, photosFromLibrary, type Picked, type PickedPhoto } from './photoPicker';
 import { putOnWhite } from './putOnWhite';
 import { forEachStill } from './videoStills';
 
 export type Captured =
-  /** `unreadable` counts files this device can't open, such as HEIC in Chrome. */
+  /** `unreadable` counts files this device can't open, such as a damaged photo. */
   | { readonly status: 'taken'; readonly photos: readonly PhotoUri[]; readonly unreadable: number }
   | { readonly status: 'canceled' }
   | { readonly status: 'blocked' }; // the person refused camera access
@@ -25,25 +24,23 @@ const LONGEST_FILM_SECONDS = 15;
 const LONGEST_PHOTO_SIDE = 1280;
 
 export function takePhoto(): Promise<Captured> {
-  return withCamera({ mediaTypes: ['images'], cameraType: CameraType.back }, photosFrom);
+  return withCamera(photoFromCamera, photosFrom);
 }
 
 export function choosePhotos({ multiple }: { readonly multiple: boolean }): Promise<Captured> {
-  return capture(
-    () => launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: multiple }),
-    photosFrom,
-  );
+  return capture(() => photosFromLibrary({ multiple }), photosFrom);
 }
 
 /** Films up to 15 seconds and returns 8 evenly spaced stills. The video itself is not kept. */
 export function filmPerson(): Promise<Captured> {
   return withCamera(
-    {
-      mediaTypes: ['videos'],
-      // The screen faces the person, who films alone and has to see that all of them is in view.
-      cameraType: CameraType.front,
-      videoMaxDuration: LONGEST_FILM_SECONDS,
-    },
+    () =>
+      launchCameraAsync({
+        mediaTypes: ['videos'],
+        // The screen faces the person, who films alone and has to see that all of them is in view.
+        cameraType: CameraType.front,
+        videoMaxDuration: LONGEST_FILM_SECONDS,
+      }),
     stillsFrom,
   );
 }
@@ -83,16 +80,20 @@ export async function captureAndSave(
   return { saved, notice: captureNotice(captured) };
 }
 
-type ReadAsset = (asset: ImagePickerAsset) => Promise<PhotoUri[]>;
+type PickAssets<Asset> = () => Promise<Picked<Asset>>;
+type ReadAsset<Asset> = (asset: Asset) => Promise<PhotoUri[]>;
 
-async function withCamera(options: ImagePickerOptions, read: ReadAsset): Promise<Captured> {
+async function withCamera<Asset>(
+  pick: PickAssets<Asset>,
+  read: ReadAsset<Asset>,
+): Promise<Captured> {
   const { granted } = await requestCameraPermissionsAsync();
   if (!granted) return { status: 'blocked' };
-  return capture(() => launchCameraAsync(options), read);
+  return capture(pick, read);
 }
 
-async function capture(pick: () => Promise<ImagePickerResult>, read: ReadAsset): Promise<Captured> {
-  let picked: ImagePickerResult;
+async function capture<Asset>(pick: PickAssets<Asset>, read: ReadAsset<Asset>): Promise<Captured> {
+  let picked: Picked<Asset>;
   try {
     picked = await pick();
   } catch (error) {
@@ -116,8 +117,8 @@ async function capture(pick: () => Promise<ImagePickerResult>, read: ReadAsset):
   return { status: 'taken', photos, unreadable };
 }
 
-async function photosFrom(asset: ImagePickerAsset): Promise<PhotoUri[]> {
-  return [await toPhoto(asset.uri)];
+async function photosFrom({ uri }: PickedPhoto): Promise<PhotoUri[]> {
+  return [await toPhoto(await openHeic(uri, LONGEST_PHOTO_SIDE))];
 }
 
 async function stillsFrom(video: ImagePickerAsset): Promise<PhotoUri[]> {

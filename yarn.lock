@@ -7068,6 +7068,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"heic-to@npm:^1.6.7":
+  version: 1.6.7
+  resolution: "heic-to@npm:1.6.7"
+  checksum: 10c0/26b21d181b177f6f661e02921164f222d7d478444ffe60a5f01adc3e6a3f8a6eabdbec0695cc57903bc03c5a71485929994e6638a05274212f0dd88b6ee8de34
+  languageName: node
+  linkType: hard
+
 "hermes-compiler@npm:260318099.0.5":
   version: 260318099.0.5
   resolution: "hermes-compiler@npm:260318099.0.5"
@@ -9414,6 +9421,7 @@ __metadata:
     expo-system-ui: "npm:~58.0.7"
     expo-video-thumbnails: "npm:~58.0.3"
     fake-indexeddb: "npm:^6.2.9"
+    heic-to: "npm:^1.6.7"
     jest: "npm:^30.5.2"
     jest-expo: "npm:^58.0.16"
     prettier: "npm:^3.10.2"
