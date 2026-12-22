@@ -8,23 +8,21 @@ const PICTURES = 'image/*,.heic,.heif';
 
 /** A computer has no camera to open, so its browser lets the person choose a file instead. */
 export function photoFromCamera(): Promise<Picked<PickedPhoto>> {
-  return pickFiles((input) => input.setAttribute('capture', 'environment'));
+  return pickFiles({ capture: 'environment' });
 }
 
 export function photosFromLibrary(options: {
   readonly multiple: boolean;
 }): Promise<Picked<PickedPhoto>> {
-  return pickFiles((input) => {
-    input.multiple = options.multiple;
-  });
+  return pickFiles(options);
 }
 
-function pickFiles(setUp: (input: HTMLInputElement) => void): Promise<Picked<PickedPhoto>> {
+function pickFiles(
+  options: Partial<Pick<HTMLInputElement, 'capture' | 'multiple'>>,
+): Promise<Picked<PickedPhoto>> {
   const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = PICTURES;
+  Object.assign(input, { type: 'file', accept: PICTURES, ...options });
   input.style.display = 'none';
-  setUp(input);
   // Safari can lose the events of an input that is not in the page.
   document.body.append(input);
   return new Promise<Picked<PickedPhoto>>((resolve) => {

@@ -80,16 +80,19 @@ export async function captureAndSave(
   return { saved, notice: captureNotice(captured) };
 }
 
-type Pick<Asset> = () => Promise<Picked<Asset>>;
+type PickAssets<Asset> = () => Promise<Picked<Asset>>;
 type ReadAsset<Asset> = (asset: Asset) => Promise<PhotoUri[]>;
 
-async function withCamera<Asset>(pick: Pick<Asset>, read: ReadAsset<Asset>): Promise<Captured> {
+async function withCamera<Asset>(
+  pick: PickAssets<Asset>,
+  read: ReadAsset<Asset>,
+): Promise<Captured> {
   const { granted } = await requestCameraPermissionsAsync();
   if (!granted) return { status: 'blocked' };
   return capture(pick, read);
 }
 
-async function capture<Asset>(pick: Pick<Asset>, read: ReadAsset<Asset>): Promise<Captured> {
+async function capture<Asset>(pick: PickAssets<Asset>, read: ReadAsset<Asset>): Promise<Captured> {
   let picked: Picked<Asset>;
   try {
     picked = await pick();

@@ -1,3 +1,4 @@
+import { canvasUri } from './canvasUri';
 import { discard } from './discard';
 
 /**
@@ -54,6 +55,7 @@ async function latin1(bytes: Blob): Promise<string> {
 }
 
 async function toPng(photo: ImageBitmap, longestSide: number, displayP3: boolean): Promise<string> {
+  // Smaller already here, because saving a full-size photo as PNG is slow.
   const scale = Math.min(1, longestSide / Math.max(photo.width, photo.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(photo.width * scale));
@@ -67,9 +69,5 @@ async function toPng(photo: ImageBitmap, longestSide: number, displayP3: boolean
     const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
     context.putImageData(new ImageData(data, width, height, { colorSpace: 'display-p3' }), 0, 0);
   }
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((png) =>
-      png ? resolve(URL.createObjectURL(png)) : reject(new Error('The photo has no picture')),
-    );
-  });
+  return canvasUri(canvas);
 }

@@ -1,5 +1,6 @@
 import type { ImagePickerAsset } from 'expo-image-picker';
 
+import { canvasUri } from './canvasUri';
 import { stillTimes } from './stillTimes';
 
 /** The browser's version of `videoStills.ts`. */
@@ -47,12 +48,5 @@ async function currentFrame(video: HTMLVideoElement): Promise<string> {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('No canvas to draw the video on');
   context.drawImage(video, 0, 0);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) =>
-        blob ? resolve(URL.createObjectURL(blob)) : reject(new Error('The video has no picture')),
-      'image/jpeg',
-      1,
-    );
-  });
+  return canvasUri(canvas, 'image/jpeg', 1);
 }
