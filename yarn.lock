@@ -1428,13 +1428,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@expo-google-fonts/inter@npm:^0.4.2":
-  version: 0.4.3
-  resolution: "@expo-google-fonts/inter@npm:0.4.3"
-  checksum: 10c0/93851ba000269d82ac816619f7f21add0fd390bcb00564cf67847084cdd13f800020a6a883477ba1510e52758e3c49f4f6d4ab568190bb8d54c97d370dfda539
-  languageName: node
-  linkType: hard
-
 "@expo-google-fonts/vujahday-script@npm:^0.4.2":
   version: 0.4.2
   resolution: "@expo-google-fonts/vujahday-script@npm:0.4.2"
@@ -9395,7 +9388,6 @@ __metadata:
     "@data-client/react": "npm:^0.19.2"
     "@data-client/test": "npm:^0.19.0"
     "@expo-google-fonts/figtree": "npm:^0.4.1"
-    "@expo-google-fonts/inter": "npm:^0.4.2"
     "@expo-google-fonts/vujahday-script": "npm:^0.4.2"
     "@jest/globals": "npm:^30.5.2"
     "@playwright/test": "npm:^1.65.2"

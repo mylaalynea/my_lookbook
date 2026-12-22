@@ -3,7 +3,7 @@ import 'tsx/cjs';
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-import { brand, brandColor, brandFont, brandFontFile } from './src/brand/brand';
+import { brand, brandColor, brandFontFiles, brandFonts } from './src/brand/brand';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -32,13 +32,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     ['expo-router', { asyncRoutes: false }],
-    // Links the brand font into the iOS app, so it is there at launch.
+    // Links the brand fonts into the iOS app, so they are there at launch.
     [
       'expo-font',
       {
         ios: {
-          fonts: Object.values(brandFont.faces).map(
-            (face) => `./node_modules/${brandFont.package}/${brandFontFile(face)}`,
+          fonts: Object.values(brandFonts).flatMap((font) =>
+            Object.values(brandFontFiles(font)).map((file) => `./node_modules/${file}`),
           ),
         },
       },

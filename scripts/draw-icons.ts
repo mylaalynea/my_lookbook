@@ -8,27 +8,23 @@ import { dirname, join } from 'node:path';
 
 import { Resvg } from '@resvg/resvg-js';
 
-import { brand, brandColor, brandFont, brandFontFile, type Scheme } from '../src/brand/brand';
+import { brand, brandColor, brandFontFiles, brandFonts, type Scheme } from '../src/brand/brand';
 import { tile } from '../src/brand/tile';
 
 const ROOT = join(import.meta.dirname, '..');
 const SIZE = 1024;
 
 const font = {
-  fontFiles: [
-    createRequire(import.meta.url).resolve(
-      `${brandFont.package}/${brandFontFile(brandFont.faces[tile.weight])}`,
-    ),
-  ],
+  fontFiles: [createRequire(import.meta.url).resolve(brandFontFiles(brandFonts.text)[tile.weight])],
   loadSystemFonts: false,
-  defaultFontFamily: brandFont.family,
+  defaultFontFamily: brandFonts.text.family,
 };
 
 /** The monogram on its tile, as SVG. `radius` is a share of the width, like tile.radius. */
 function monogram(scheme: Scheme, radius: number) {
   const size = SIZE * tile.letters;
-  // Capitals are about 0.73 em tall, so half of that below the middle centers them.
-  const baseline = SIZE / 2 + size * 0.365;
+  // Half the capitals' height below the middle centers them.
+  const baseline = SIZE / 2 + (size * tile.capHeight) / 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}">
     <rect width="${SIZE}" height="${SIZE}" rx="${SIZE * radius}" fill="${brandColor(scheme, 'text')}"/>
     <text x="${SIZE / 2}" y="${baseline}" text-anchor="middle" font-weight="${tile.weight}" font-size="${size}" fill="${brandColor(scheme, 'ground')}">${brand.monogram}</text>

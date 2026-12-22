@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { brand, brandColor, brandFont, type Scheme } from './brand';
+import { brand, brandColor, brandFonts, type Scheme } from './brand';
 import { tile } from './tile';
 
 /** The monogram tile, in the same proportions as the app icon (scripts/draw-icons.ts). */
@@ -24,7 +24,7 @@ export function Logo({ scheme, size }: { readonly scheme: Scheme; readonly size:
         allowFontScaling={false}
         style={{
           color: brandColor(scheme, 'ground'),
-          fontFamily: brandFont.family,
+          fontFamily: brandFonts.text.family,
           fontWeight: tile.weight,
           fontSize: size * tile.letters,
         }}

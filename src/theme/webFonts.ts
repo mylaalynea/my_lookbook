@@ -1,26 +1,34 @@
-// One import per face: the package's index would put every face in the web export.
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Inter_700Bold } from '@expo-google-fonts/inter/700Bold';
+// One import per face: a package's index would put every face in the web export.
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
+import { VujahdayScript_400Regular } from '@expo-google-fonts/vujahday-script/400Regular';
 
-import { type BrandFace, brandFont } from '../brand/brand';
+import { brandFonts } from '../brand/brand';
 
-// `satisfies` fails the typecheck when the brand font gains a face this lacks.
-const files = {
-  '400Regular': Inter_400Regular,
-  '500Medium': Inter_500Medium,
-  '600SemiBold': Inter_600SemiBold,
-  '700Bold': Inter_700Bold,
-} satisfies Record<BrandFace, number>;
+type FontName = keyof typeof brandFonts;
 
-/** The brand font for expo-font's `useFonts` on the web. */
-export const webFonts = [
-  {
-    fontFamily: brandFont.family,
-    fontDefinitions: Object.entries(brandFont.faces).map(([weight, face]) => ({
-      path: files[face],
+// The type fails the typecheck when a brand font gains a weight this lacks.
+const files: { [Name in FontName]: Record<keyof (typeof brandFonts)[Name]['faces'], number> } = {
+  script: { 400: VujahdayScript_400Regular },
+  text: {
+    400: Figtree_400Regular,
+    500: Figtree_500Medium,
+    600: Figtree_600SemiBold,
+    700: Figtree_700Bold,
+  },
+};
+
+function webFont(name: FontName) {
+  return {
+    fontFamily: brandFonts[name].family,
+    fontDefinitions: Object.entries(files[name]).map(([weight, path]) => ({
+      path,
       weight: Number(weight),
     })),
-  },
-];
+  };
+}
+
+/** The brand fonts for expo-font's `useFonts` on the web. */
+export const webFonts = (Object.keys(brandFonts) as FontName[]).map(webFont);
