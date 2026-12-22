@@ -243,7 +243,7 @@ offers "Try again"; nothing retries by itself.
 
 ```ts
 export type Captured =
-  /** `unreadable` counts files this device can't open, such as HEIC in Chrome. */
+  /** `unreadable` counts files this device can't open, such as a damaged photo. */
   | { readonly status: 'taken'; readonly photos: readonly PhotoUri[]; readonly unreadable: number }
   | { readonly status: 'canceled' }
   | { readonly status: 'blocked' }; // the person refused camera access
@@ -253,8 +253,8 @@ export function choosePhotos(options: { readonly multiple: boolean }): Promise<C
 export function filmPerson(): Promise<Captured>;
 ```
 
-It uses the system camera and picker (`expo-image-picker`), which on web is the browser's file
-picker. The web picker rejects a file that is neither picture nor video, which counts as unreadable.
+It uses the system camera and picker (`expo-image-picker`). On web, photos come from the browser's
+file picker (`photoPicker.web.ts`), and HEIC photos are converted in the page (`openHeic.web.ts`).
 Every photo comes out as a JPEG with a long side of at most 1280. Stills come from
 `expo-video-thumbnails` on iOS and from a `<video>` and a canvas on web (`videoStills.web.ts`).
 

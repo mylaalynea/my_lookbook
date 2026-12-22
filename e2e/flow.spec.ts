@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, test, type FileChooser, type Locator, type Page } from '@playwright/test';
 import { Resvg } from '@resvg/resvg-js';
 
@@ -83,6 +85,29 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   expect(errors).toEqual([]);
 });
 
+/** As on Windows: a browser there may give HEIC no type, and only Safari opens it. */
+test('adds an iPhone photo in HEIC, upright and in its own colors', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/clothes');
+  await button(page, 'Add more').click();
+  await chooseFiles(page, () => button(page, 'Photos').click(), [
+    {
+      name: 'IMG_0001.HEIC',
+      mimeType: '',
+      // Its top is Display P3 (60, 160, 80), which is (0, 163, 70) in a browser's own colors.
+      buffer: readFileSync('src/capture/fixtures/shirt.heic'),
+    },
+    ...clothes(1),
+  ]);
+  await expect(garments(page)).toHaveCount(2, SLOW_PICTURES);
+  await expect
+    .poll(async () => {
+      const colors = await Promise.all((await garments(page).all()).map(cornerColor));
+      return colors.some((color) => color && isNear(color, [0, 163, 70]));
+    })
+    .toBe(true);
+});
+
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true });
 }
@@ -120,6 +145,11 @@ function cornerColor(picture: Locator): Promise<number[] | null> {
     context.drawImage(image, 0, 0);
     return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
   });
+}
+
+/** Saving a photo as JPEG moves its colors a little. */
+function isNear(color: number[], expected: number[]): boolean {
+  return color.every((value, index) => Math.abs(value - expected[index]!) <= 4);
 }
 
 async function chooseFiles(
