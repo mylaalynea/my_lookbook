@@ -21,9 +21,13 @@ const shapes = {
     caption: { fontSize: 23, height: 35, drop: 5 },
   },
   small: { border: 6, aspectRatio: 95 / 126, foot: 18, tape: { length: 44, above: 17 } },
+  opened: { border: 7, aspectRatio: 267 / 376, foot: 9, tape: { length: 92, above: 13 } },
   piece: { border: 7, aspectRatio: 42 / 60, foot: 9 },
   fanned: { border: 4, aspectRatio: 50 / 74, foot: 12 },
 } as const;
+
+/** Where a small print's picture ends, for what is laid over its corner. */
+export const smallPictureCorner = { right: shapes.small.border, bottom: shapes.small.foot };
 
 type PrintProps = {
   /** Degrees, clockwise: 1 to 4 either way. */
@@ -41,8 +45,8 @@ type PrintProps = {
       readonly tape?: boolean;
     }
   | {
-      /** One piece of clothing in a grid, or the person. */
-      readonly size: 'small';
+      /** `small` is one piece of clothing in a grid, or the person; `opened` that piece up close. */
+      readonly size: 'small' | 'opened';
       readonly tape?: boolean;
     }
   | {

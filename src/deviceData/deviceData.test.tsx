@@ -27,6 +27,7 @@ const garment = (id: string, addedAt: number) => ({
   photoId: `photo-${id}`,
   addedAt,
   reading: { status: 'waiting' } as const,
+  removedAt: null,
 });
 
 const request = (id: string, askedAt: number): RecordOf<LookRequest> => ({

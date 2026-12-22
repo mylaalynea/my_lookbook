@@ -4,7 +4,14 @@ import { ImageManipulator } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { getThumbnailAsync } from 'expo-video-thumbnails';
 
-import { captureNotice, choosePhotos, filmPerson, takePhoto } from './capture';
+import {
+  captureAndSave,
+  captureNotice,
+  type Captured,
+  choosePhotos,
+  filmPerson,
+  takePhoto,
+} from './capture';
 import { discard } from './discard';
 
 jest.mock('expo-image-picker', () => ({
@@ -162,5 +169,27 @@ describe('captureNotice', () => {
     );
     expect(captureNotice({ status: 'taken', photos: ['a'], unreadable: 1 })).toMatch(/^1 file /);
     expect(captureNotice({ status: 'taken', photos: ['a'], unreadable: 2 })).toMatch(/^2 files /);
+  });
+});
+
+describe('captureAndSave', () => {
+  const save = jest.fn<(photos: readonly string[]) => Promise<void>>();
+  const capturing = (captured: Captured) => captureAndSave(async () => captured, save);
+
+  beforeEach(() => void save.mockReset().mockResolvedValue());
+
+  it('saves what could be opened, and says what could not', async () => {
+    const outcome = await capturing({ status: 'taken', photos: ['a'], unreadable: 1 });
+    expect(save.mock.calls).toEqual([[['a']]]);
+    expect(outcome).toEqual({ saved: true, notice: expect.stringMatching(/^1 file /) });
+  });
+
+  it.each<Captured>([
+    { status: 'canceled' },
+    { status: 'blocked' },
+    { status: 'taken', photos: [], unreadable: 1 },
+  ])('saves nothing for %j', async (captured) => {
+    expect((await capturing(captured)).saved).toBe(false);
+    expect(save).not.toHaveBeenCalled();
   });
 });

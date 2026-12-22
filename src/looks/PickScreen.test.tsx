@@ -3,6 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { MOODS, type ChooseOutfits, type Mood, type Outfit, type RenderLook } from '../ai/contract';
 import { garmentStore } from '../closet/garment';
+import { removeGarment } from '../closet/readGarments';
 import { personStore } from '../person/person';
 import type { PhotoUri } from '../photos/photo';
 import { renderScreen } from '../testing/renderScreen';
@@ -47,6 +48,15 @@ async function open(outfits: LookOutfits) {
   return renderScreen(<PickScreen />, { url: `/looks?request=${requestId}` });
 }
 
+const putGarment = (id: string, summary = id) =>
+  garmentStore.put({
+    id,
+    photoId: `${id} photo`,
+    addedAt: 1,
+    reading: { status: 'read', description: { kind: 'one-piece', summary } },
+    removedAt: null,
+  });
+
 const allReady = {
   safe: ready('safe'),
   bolder: ready('bolder'),
@@ -73,12 +83,7 @@ beforeEach(() => {
   jest.spyOn(console, 'error').mockReset();
   localStorage.clear();
   personStore.put({ id: 'me', stillIds: ['front'], filmedAt: 1 });
-  garmentStore.put({
-    id: 'dress',
-    photoId: 'dress photo',
-    addedAt: 1,
-    reading: { status: 'read', description: { kind: 'one-piece', summary: 'rust dress' } },
-  });
+  putGarment('dress', 'rust dress');
   requestId = `r${++requestCount}`;
   renders = new Map();
   mockAi.chooseOutfits
@@ -134,6 +139,12 @@ describe('PickScreen', () => {
     expect(screen.getByLabelText('Adventurous look')).toBeTruthy();
     await press('button', 'Choose this one');
     expect(lookRequestStore.get(requestId)?.savedMood).toBe('adventurous');
+  });
+
+  it('still shows a piece that has left the closet', async () => {
+    removeGarment('dress');
+    await open(chosen(allReady));
+    expect(screen.getByLabelText('rust dress')).toBeTruthy();
   });
 
   it('shows the pieces used, and names the missing one', async () => {
@@ -225,6 +236,37 @@ describe('PickScreen', () => {
     expect(chooseButton()).toBeEnabled();
     expect(mockAi.chooseOutfits).not.toHaveBeenCalled();
     expect(renders.size).toBe(3);
+  });
+
+  describe('with clothes that have left the closet', () => {
+    const outOfCloset = () => {
+      putGarment('jeans');
+      removeGarment('dress');
+    };
+
+    it('offers 3 new looks, not the failed look again', async () => {
+      outOfCloset();
+      await open(chosen({ ...allReady, bolder: failed }));
+      expect(screen.getByRole('radio', { name: 'Bolder, failed' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Try the Bolder look again' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: '3 new looks' })).toBeEnabled();
+    });
+
+    it('chooses anew, from the closet as it is, when no look came out', async () => {
+      outOfCloset();
+      const jeans: Outfit = { garmentIds: ['jeans'], missingPiece: null };
+      mockAi.chooseOutfits.mockResolvedValue({ safe: jeans, bolder: jeans, adventurous: jeans });
+      const { getSearchParams } = await open(
+        chosen({ safe: failed, bolder: failed, adventurous: failed }),
+      );
+      await press('button', 'Try again');
+      await waitFor(() => expect(renders.size).toBe(3));
+      const sent = mockAi.renderLook.mock.calls.flatMap(([job]) => job.garments);
+      expect(new Set(sent.map((garment) => garment.description.summary))).toEqual(
+        new Set(['jeans']),
+      );
+      expect(getSearchParams()).not.toMatchObject({ request: requestId });
+    });
   });
 
   it('tries choosing outfits again when that failed', async () => {

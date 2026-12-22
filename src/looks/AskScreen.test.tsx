@@ -29,7 +29,13 @@ jest.mock('./looks', () => ({
 }));
 
 const person = { id: 'me', stillIds: ['s1'], filmedAt: 1 } as const;
-const garment = { id: 'a', photoId: 'p', addedAt: 1, reading: { status: 'waiting' } } as const;
+const garment = {
+  id: 'a',
+  photoId: 'p',
+  addedAt: 1,
+  reading: { status: 'waiting' },
+  removedAt: null,
+} as const;
 
 const taken = (...photos: string[]): Captured => ({ status: 'taken', photos, unreadable: 0 });
 const button = (name: string) => screen.getByRole('button', { name });

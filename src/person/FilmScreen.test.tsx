@@ -119,4 +119,23 @@ describe('FilmScreen for a change', () => {
     expect(stillIds()).toEqual(['kept 1', 'kept 2']);
     expect(getPathname()).toBe('/closet');
   });
+
+  it('shows a video that is still being read when they come back, and what became of it', async () => {
+    await openFromCloset();
+    const reading = Promise.withResolvers<Captured>();
+    jest.mocked(filmPerson).mockReturnValueOnce(reading.promise);
+    await fireEvent.press(filmButton());
+    await fireEvent.press(backArrow()!);
+    await act(() => router.push('/film'));
+    expect(screen.getByText('Developing')).toBeTruthy();
+    expect(filmButton()).toBeDisabled();
+    await act(async () => reading.resolve({ status: 'taken', photos: [], unreadable: 1 }));
+    expect(screen.getByText('Just you')).toBeTruthy();
+    expect(screen.getByText(/couldn't be opened/)).toBeTruthy();
+    expect(filmButton()).toBeEnabled();
+
+    await fireEvent.press(backArrow()!);
+    await act(() => router.push('/film'));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
 });

@@ -20,6 +20,7 @@ const approved: Partial<Record<BrandColor, readonly [light: string, dark: string
   print: ['#FFFFFF', '#FFFFFF'],
   whiteTag: ['#FFFAF8', '#FFFAF8'],
   onPaper: ['#1F1512', '#1F1512'],
+  veil: ['rgba(43, 11, 14, 0.62)', 'rgba(10, 5, 5, 0.76)'],
   blankPhoto: ['#E9DEDA', '#E9DEDA'],
 };
 

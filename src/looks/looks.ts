@@ -6,6 +6,7 @@ import { uuid } from 'expo';
 
 import { chooseOutfits, renderLook } from '../ai/ai';
 import { MOODS, type Idea, type Mood, type Outfit } from '../ai/contract';
+import { isInCloset } from '../closet/garment';
 import { loadGarment, loadReadGarments, readGarments } from '../closet/readGarments';
 import { singleFlight } from '../jobs/singleFlight';
 import { personStore } from '../person/person';
@@ -118,10 +119,10 @@ async function fillPicture(requestId: string, mood: Mood): Promise<void> {
 
 async function chooseLooks(requestId: string): Promise<Readonly<Record<Mood, Look>>> {
   await readGarments();
-  const garments = await loadReadGarments();
+  const [loaded, idea] = await Promise.all([loadReadGarments(), loadIdea(getRequest(requestId))]);
+  const garments = loaded.filter((garment) => isInCloset(garment.id));
   if (garments.length === 0) throw new Error('No garment in the closet could be read');
 
-  const idea = await loadIdea(getRequest(requestId));
   const outfits = await chooseOutfits({ jobId: requestId, garments, idea });
 
   const offered = new Set(garments.map((garment) => garment.id));
@@ -145,6 +146,7 @@ async function drawPicture(requestId: string, mood: Mood): Promise<PhotoUri> {
     Promise.all(garmentIds.map(loadGarment)),
     loadIdea(request),
   ]);
+  if (!garmentIds.every(isInCloset)) throw new Error('A garment of the look has left the closet');
   return renderLook({ jobId: lookJobId(requestId, mood), person, garments, mood, idea });
 }
 

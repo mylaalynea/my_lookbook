@@ -27,7 +27,7 @@ jest.mock('../photos/photoStore', () => ({
 
 const taken = (...photos: string[]): Captured => ({ status: 'taken', photos, unreadable: 0 });
 const putGarment = (id: string, reading: GarmentReading) =>
-  garmentStore.put({ id, photoId: `photo-${id}`, addedAt: 1, reading });
+  garmentStore.put({ id, photoId: `photo-${id}`, addedAt: 1, reading, removedAt: null });
 
 const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => fireEvent.press(button(name));
@@ -68,6 +68,27 @@ describe('ClothesScreen', () => {
   });
 });
 
+describe('the note on ClothesScreen about what is missing', () => {
+  const open = () => renderScreen(<ClothesScreen />, { url: '/clothes' });
+  const dress = { status: 'read', description: { kind: 'one-piece', summary: 'dress' } } as const;
+
+  it('says what to add, and lets the person go on without it', async () => {
+    putGarment('dress', dress);
+    await open();
+    expect(screen.getByText('No shoes yet')).toBeTruthy();
+    expect(button('That’s my closet')).toBeEnabled();
+  });
+
+  it('goes once it is there', async () => {
+    putGarment('dress', dress);
+    await open();
+    await act(() =>
+      putGarment('boots', { status: 'read', description: { kind: 'shoes', summary: 'boots' } }),
+    );
+    expect(screen.queryByText('No shoes yet')).toBeNull();
+  });
+});
+
 describe('ClosetScreen', () => {
   const open = () => renderScreen(<ClosetScreen />, { url: '/closet' });
 
@@ -75,7 +96,7 @@ describe('ClosetScreen', () => {
     putGarment('fine', { status: 'read', description: { kind: 'top', summary: 'silk blouse' } });
     putGarment('dark', { status: 'failed' });
     await open();
-    expect(screen.getByLabelText('silk blouse')).toBeTruthy();
+    expect(button('silk blouse')).toBeTruthy();
     expect(screen.getAllByLabelText(/can't be read/)).toHaveLength(1);
   });
 
@@ -91,6 +112,73 @@ describe('ClosetScreen', () => {
     jest.mocked(takePhoto).mockResolvedValue(taken('a'));
     await open();
     await addFrom('Add clothes', 'Camera');
-    expect(screen.getAllByLabelText(/^shirt/)).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^shirt/ })).toHaveLength(1);
+  });
+
+  describe('a tap on a garment', () => {
+    const blouse = { status: 'read', description: { kind: 'top', summary: 'blouse' } } as const;
+    /** Opens the only garment, up close. */
+    const openGarment = async () => {
+      putGarment('blouse', blouse);
+      await open();
+      await press('blouse');
+    };
+    const inGrid = (name: string) => screen.queryByRole('button', { name });
+
+    it('removes it, and keeps its record for the looks made with it', async () => {
+      await openGarment();
+      await press('Remove');
+      expect(inGrid('blouse')).toBeNull();
+      expect(garmentStore.get('blouse')).toMatchObject({
+        photoId: 'photo-blouse',
+        removedAt: expect.any(Number),
+      });
+    });
+
+    it('says so when the device can not save the change, and keeps the garment', async () => {
+      jest.spyOn(console, 'error').mockImplementationOnce(() => {});
+      await openGarment();
+      const full = jest.spyOn(garmentStore, 'update').mockImplementationOnce(() => {
+        throw new Error('disk full');
+      });
+      await press('Remove');
+      full.mockRestore();
+      expect(screen.getByText(/couldn't be saved/)).toBeTruthy();
+      expect(inGrid('blouse')).toBeTruthy();
+    });
+
+    it('takes a new photo in its place', async () => {
+      jest.mocked(takePhoto).mockResolvedValue(taken('better'));
+      await openGarment();
+      await press('Retake');
+      await act(() => jest.runOnlyPendingTimersAsync());
+      expect(inGrid('blouse')).toBeNull();
+      expect(screen.getAllByRole('button', { name: /^shirt/ })).toHaveLength(1);
+    });
+
+    it('changes nothing when the camera is canceled', async () => {
+      jest.mocked(takePhoto).mockResolvedValue({ status: 'canceled' });
+      await openGarment();
+      await press('Retake');
+      expect(button('Retake')).toBeEnabled();
+      await press('Close');
+      expect(garmentStore.all()).toMatchObject([{ id: 'blouse', removedAt: null }]);
+    });
+
+    it('says so when the photo can not be opened', async () => {
+      jest.mocked(takePhoto).mockResolvedValue({ status: 'taken', photos: [], unreadable: 1 });
+      await openGarment();
+      await press('Retake');
+      expect(screen.getByText(/couldn't be opened/)).toBeTruthy();
+      expect(garmentStore.all()).toMatchObject([{ id: 'blouse', removedAt: null }]);
+    });
+
+    it('can not be closed or removed while the camera is open', async () => {
+      jest.mocked(takePhoto).mockReturnValue(new Promise(() => {}));
+      await openGarment();
+      await press('Retake');
+      expect(button('Remove')).toBeDisabled();
+      expect(button('Close')).toBeDisabled();
+    });
   });
 });

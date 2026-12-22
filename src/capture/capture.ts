@@ -66,6 +66,23 @@ export function captureNotice(captured: Captured): string | null {
   }
 }
 
+export interface SaveOutcome {
+  readonly saved: boolean;
+  /** What to tell the person, or null when there is nothing to say. */
+  readonly notice: string | null;
+}
+
+/** Captures, then saves what could be opened: `save` gets at least one photo, or isn't called. */
+export async function captureAndSave(
+  capture: () => Promise<Captured>,
+  save: (photos: readonly PhotoUri[]) => Promise<void>,
+): Promise<SaveOutcome> {
+  const captured = await capture();
+  const saved = captured.status === 'taken' && captured.photos.length > 0;
+  if (saved) await save(captured.photos);
+  return { saved, notice: captureNotice(captured) };
+}
+
 type ReadAsset = (asset: ImagePickerAsset) => Promise<PhotoUri[]>;
 
 async function withCamera(options: ImagePickerOptions, read: ReadAsset): Promise<Captured> {

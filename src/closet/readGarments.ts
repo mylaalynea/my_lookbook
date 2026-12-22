@@ -6,7 +6,7 @@ import { singleFlight } from '../jobs/singleFlight';
 import type { PhotoUri } from '../photos/photo';
 import { locatePhoto } from '../photos/photoStore';
 import type { RecordOf } from '../records/recordStore';
-import { garmentStore, oldestFirst, type Garment, type GarmentReading } from './garment';
+import { closetNow, garmentStore, isInCloset, type Garment, type GarmentReading } from './garment';
 
 /** Settles once the garments are in the closet. The AI goes on reading them after that. */
 export async function addGarments(photos: readonly PhotoUri[]): Promise<void> {
@@ -14,20 +14,55 @@ export async function addGarments(photos: readonly PhotoUri[]): Promise<void> {
   const lastAddedAt = Math.max(0, ...garmentStore.all().map((garment) => garment.addedAt));
   // After every garment already there, even one added in this same millisecond.
   const firstAddedAt = Math.max(Date.now(), lastAddedAt + 1);
-  photoIds.forEach((photoId, index) =>
-    garmentStore.put({
-      id: uuid.v4(),
-      photoId,
-      addedAt: firstAddedAt + index,
-      reading: { status: 'waiting' },
-    }),
-  );
+  photoIds.forEach((photoId, index) => putUnread({ photoId, addedAt: firstAddedAt + index }));
   void readGarments();
 }
 
 /**
- * Has the AI describe every garment it hasn't read yet, those it failed on included. Settles when
- * all are done; one that can't be read is marked `failed`, and doesn't reject.
+ * Puts a garment with the new photo in the old one's place. The old one stays as it was for the
+ * looks made with it. Settles as `addGarments` does.
+ */
+export async function retakeGarment(id: string, photo: PhotoUri): Promise<void> {
+  const [photoId] = await keepPhotos([photo]);
+  const { addedAt } = getGarment(id);
+  removeGarment(id);
+  try {
+    putUnread({ photoId: photoId!, addedAt });
+  } catch (error) {
+    // The device is full. The old one came from there, so it still fits.
+    setRemovedAt(id, null);
+    throw error;
+  }
+  void readGarments();
+}
+
+/** Takes a garment out of the closet: no new look uses it. Looks made with it still show it. */
+export function removeGarment(id: string): void {
+  setRemovedAt(id, Date.now());
+}
+
+function setRemovedAt(id: string, removedAt: number | null): void {
+  garmentStore.update(id, (garment) => ({ ...garment, removedAt }));
+}
+
+function getGarment(id: string): RecordOf<Garment> {
+  const garment = garmentStore.get(id);
+  if (!garment) throw new Error(`There is no garment ${id}`);
+  return garment;
+}
+
+function putUnread(garment: Pick<Garment, 'photoId' | 'addedAt'>): void {
+  garmentStore.put({
+    ...garment,
+    id: uuid.v4(),
+    reading: { status: 'waiting' },
+    removedAt: null,
+  });
+}
+
+/**
+ * Has the AI describe every garment in the closet it hasn't read yet, those it failed on included.
+ * Settles when all are done; one that can't be read is marked `failed`, and doesn't reject.
  */
 export async function readGarments(): Promise<void> {
   await readThose(({ reading }) => reading.status !== 'read');
@@ -39,32 +74,34 @@ export async function resumeReading(): Promise<void> {
 }
 
 async function readThose(isMeant: (garment: RecordOf<Garment>) => boolean): Promise<void> {
-  const garments = garmentStore.all().filter(isMeant).sort(oldestFirst);
+  const garments = closetNow().filter(isMeant);
   await Promise.all(
     garments.map((garment) => singleFlight(garment.id, () => readGarment(garment))),
   );
 }
 
-/** Every garment the AI has read, as it is sent to the AI again, oldest first. */
+/** Every garment in the closet the AI has read, as it is sent to the AI again, oldest first. */
 export async function loadReadGarments() {
-  const read = garmentStore
-    .all()
-    .filter((garment) => garment.reading.status === 'read')
-    .sort(oldestFirst);
+  const read = closetNow().filter((garment) => garment.reading.status === 'read');
   return Promise.all(read.map((garment) => loadGarment(garment.id)));
 }
 
-/** One garment, as it is sent to the AI again. Rejects when the AI hasn't read it. */
+/**
+ * One garment, removed or not, in the form the AI takes. Rejects when the AI hasn't read it. Ask
+ * `isInCloset` before sending it.
+ */
 export async function loadGarment(id: string) {
-  const garment = garmentStore.get(id);
-  if (garment?.reading.status !== 'read') throw new Error(`Garment ${id} has not been read`);
+  const garment = getGarment(id);
+  if (garment.reading.status !== 'read') throw new Error(`Garment ${id} has not been read`);
   const { description } = garment.reading;
   return { id, photo: await locatePhoto(garment.photoId), description };
 }
 
 async function readGarment({ id, photoId }: RecordOf<Garment>): Promise<void> {
   try {
-    const description = await describeGarment({ jobId: id, photo: await locatePhoto(photoId) });
+    const photo = await locatePhoto(photoId);
+    if (!isInCloset(id)) return;
+    const description = await describeGarment({ jobId: id, photo });
     setReading(id, { status: 'read', description });
   } catch (error) {
     console.error(`Could not read garment ${id}`, error);

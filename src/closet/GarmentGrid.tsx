@@ -5,7 +5,8 @@ import { StyleSheet, View } from 'react-native';
 import { StoredPhoto } from '../photos/StoredPhoto';
 import { Icon } from '../ui/Icon';
 import { useBrandColor } from '../ui/parts/useBrandColor';
-import { Print } from '../ui/Print';
+import { Print, smallPictureCorner } from '../ui/Print';
+import { Springy } from '../ui/Springy';
 import { type Garment, spokenName } from './garment';
 
 /** Degrees, by place in the grid. The pattern starts over after three rows. */
@@ -16,48 +17,75 @@ const tapedPlaces = [0, 4, 5];
 export function GarmentGrid({
   garments,
   taped = false,
+  onSelect,
   children,
+  note,
 }: {
   readonly garments: readonly Garment[];
   /** Leopard tape on a few of the prints. */
   readonly taped?: boolean;
+  /** Makes each print a button. */
+  readonly onSelect?: (garmentId: string) => void;
   /** Takes the place after the last print. */
   readonly children?: ReactNode;
+  /** Takes the two places after that, on the next row when they don't fit on this one. */
+  readonly note?: ReactNode;
 }) {
   return (
     <View style={[styles.grid, taped && styles.roomForTape]}>
       {garments.map((garment, index) => (
         <View key={garment.id} style={styles.cell}>
-          <GarmentPrint garment={garment} place={index % tilts.length} taped={taped} />
+          <GarmentPrint
+            garment={garment}
+            place={index % tilts.length}
+            taped={taped}
+            onSelect={onSelect}
+          />
         </View>
       ))}
       {children && <View style={styles.cell}>{children}</View>}
+      {note && <View style={styles.noteCell}>{note}</View>}
     </View>
   );
 }
 
 /** Its own component so that one garment's change redraws one print. */
 function GarmentPrint({
-  garment: { photoId, reading },
+  garment: { id, photoId, reading },
   place,
   taped,
+  onSelect,
 }: {
   readonly garment: Garment;
   /** In the pattern of tilts and tape. */
   readonly place: number;
   readonly taped: boolean;
+  readonly onSelect?: (garmentId: string) => void;
 }) {
-  return (
+  const name = spokenName(reading);
+  const print = (
     <Print size="small" tilt={tilts[place]} tape={taped && tapedPlaces.includes(place)}>
-      <StoredPhoto id={photoId} accessibilityLabel={spokenName(reading)} />
-      {reading.status === 'failed' && <UnreadableMark />}
+      <StoredPhoto id={photoId} accessibilityLabel={name} />
     </Print>
+  );
+  return (
+    <View>
+      {onSelect ? (
+        <Springy accessibilityLabel={name} onPress={() => onSelect(id)}>
+          {print}
+        </Springy>
+      ) : (
+        print
+      )}
+      {/* Over the print and not in it: a screen reader can't reach a button inside a button. */}
+      {reading.status === 'failed' && <UnreadableMark />}
+    </View>
   );
 }
 
 const UNREADABLE = "This photo can't be read, so looks leave it out. Try adding a clearer one.";
 
-/** In the corner of a print. A tap says what is wrong. */
+/** In the corner of a print's picture. A tap says what is wrong. */
 function UnreadableMark() {
   const color = useBrandColor();
   return (
@@ -80,11 +108,11 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, marginHorizontal: 8 - GAP / 2 },
   roomForTape: { rowGap: 26 },
   cell: { width: `${100 / 3}%`, paddingHorizontal: GAP / 2 },
+  noteCell: { width: `${200 / 3}%`, paddingHorizontal: GAP / 2, alignSelf: 'center' },
   // As large as a thumb needs, around a smaller plate.
   mark: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
+    ...smallPictureCorner,
     width: 44,
     height: 44,
     alignItems: 'flex-end',

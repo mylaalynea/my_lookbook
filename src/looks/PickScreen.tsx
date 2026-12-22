@@ -4,7 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MOODS, type Mood } from '../ai/contract';
-import { spokenName, useGarment } from '../closet/garment';
+import { spokenName, useCloset, useGarment } from '../closet/garment';
 import { goBack } from '../navigation/goBack';
 import { StoredPhoto } from '../photos/StoredPhoto';
 import { BrushButton } from '../ui/BrushButton';
@@ -61,6 +61,12 @@ function PickLook({ request: { id, outfits } }: { readonly request: LookRequest 
   const waiting = shown === null && developing > 0;
   const noLooks = shown === null && developing === 0;
 
+  const closet = new Set(useCloset().map((garment) => garment.id));
+  /** A look with clothes that have left the closet can't be made any more, only replaced. */
+  const canRetry = (mood: Mood) =>
+    outfits.status !== 'chosen' ||
+    outfits.looks[mood].outfit.garmentIds.every((garmentId) => closet.has(garmentId));
+
   /** How often in a row a tap couldn't be saved. */
   const [failedSaves, setFailedSaves] = useState(0);
   /** Every tap here writes to the device, which throws when that is full. */
@@ -112,7 +118,10 @@ function PickLook({ request: { id, outfits } }: { readonly request: LookRequest 
       }
     >
       {noLooks ? (
-        <NoLooks onRetry={() => save(() => retryFailed(id))} />
+        <NoLooks
+          disabled={askedAgain}
+          onRetry={MOODS.some(canRetry) ? () => save(() => retryFailed(id)) : newLooks}
+        />
       ) : (
         <>
           {outfits.status === 'chosen' && shown !== null ? (
@@ -139,6 +148,7 @@ function PickLook({ request: { id, outfits } }: { readonly request: LookRequest 
                 picture={pictures[mood]}
                 selected={mood === shown}
                 onSelect={() => setPicked(mood)}
+                canRetry={canRetry(mood)}
                 onRetry={() => save(() => retryLook(id, mood))}
               />
             ))}
@@ -167,11 +177,17 @@ function WaitingNote() {
 }
 
 /** When no outfits were chosen, or none of their pictures came out. */
-function NoLooks({ onRetry }: { readonly onRetry: () => void }) {
+function NoLooks({
+  disabled,
+  onRetry,
+}: {
+  readonly disabled: boolean;
+  readonly onRetry: () => void;
+}) {
   return (
     <View style={styles.noLooks}>
       <Notice>We couldn’t put your looks together.</Notice>
-      <Tag label="Try again" onPress={onRetry} />
+      <Tag label="Try again" disabled={disabled} onPress={onRetry} />
     </View>
   );
 }
@@ -264,12 +280,14 @@ function Choice({
   picture,
   selected,
   onSelect,
+  canRetry,
   onRetry,
 }: {
   readonly mood: Mood;
   readonly picture: LookPicture;
   readonly selected: boolean;
   readonly onSelect: () => void;
+  readonly canRetry: boolean;
   readonly onRetry: () => void;
 }) {
   const name = moodNames[mood];
@@ -292,6 +310,7 @@ function Choice({
             label="Try again"
             accessibilityLabel={`Try the ${name} look again`}
             tilt={-3}
+            disabled={!canRetry}
             onPress={onRetry}
           />
         </View>

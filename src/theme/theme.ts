@@ -25,6 +25,7 @@ function brandTheme(scheme: Scheme): Theme {
         surfaceRaised: c('surface'),
         textPrimary: c('text'),
         textSecondary: c('textSecondary'),
+        overlay: c('veil'),
       },
       fontFamily: {
         sans: `${brandFonts.text.family}, system-ui, sans-serif`,

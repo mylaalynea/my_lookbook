@@ -14,8 +14,8 @@ export const brand = {
 
 export type Scheme = 'light' | 'dark';
 
-/** One color in OKLCH: lightness 0–1, chroma, hue in degrees. */
-type Lch = readonly [l: number, c: number, h: number];
+/** One color in OKLCH: lightness 0–1, chroma, hue in degrees, and opacity 0–1 when it isn't solid. */
+type Lch = readonly [l: number, c: number, h: number, alpha?: number];
 
 /** Colors that several roles share. */
 const swatch = {
@@ -41,6 +41,8 @@ const colors = {
     ground: swatch.cream,
     text: swatch.ink,
     headline: [0.205, 0.053, 17],
+    /** Over the page, behind a dialog. */
+    veil: [0.205, 0.053, 17, 0.62],
     textSecondary: [0.482, 0.023, 38],
     surface: swatch.white,
     brush: swatch.ink,
@@ -58,6 +60,7 @@ const colors = {
     ground: [0.181, 0.013, 37],
     text: swatch.blush,
     headline: swatch.blush,
+    veil: [0.124, 0.011, 19, 0.76],
     textSecondary: [0.803, 0.023, 35],
     surface: [0.249, 0.02, 34],
     brush: swatch.pink,
@@ -77,8 +80,8 @@ export type BrandColor = keyof (typeof colors)['light'];
 
 /** A brand color as the sRGB string React Native draws. */
 export function brandColor(scheme: Scheme, name: BrandColor): string {
-  const [l, c, h] = colors[scheme][name];
-  return oklch(l, c, h);
+  const [l, c, h, alpha]: Lch = colors[scheme][name];
+  return oklch(l, c, h, alpha);
 }
 
 /**

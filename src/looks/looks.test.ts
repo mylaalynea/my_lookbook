@@ -16,10 +16,11 @@ const mockAi = {
   chooseOutfits: jest.fn<ChooseOutfits>(),
   renderLook: jest.fn<RenderLook>(),
 };
+const mockLocate = jest.fn<(id: string) => Promise<PhotoUri>>();
 jest.mock('../ai/ai', () => mockAi);
 jest.mock('../photos/photoStore', () => ({
   savePhoto: async (from: string) => `kept ${from}`,
-  locatePhoto: async (id: string) => `located ${id}`,
+  locatePhoto: (id: string) => mockLocate(id),
 }));
 
 /** Loads the app anew. Its records stay; the work it was doing is forgotten. */
@@ -29,6 +30,7 @@ function launch() {
     ...jest.requireActual<typeof import('./looks')>('./looks'),
     ...jest.requireActual<typeof import('./lookRequest')>('./lookRequest'),
     ...jest.requireActual<typeof import('../closet/garment')>('../closet/garment'),
+    ...jest.requireActual<typeof import('../closet/readGarments')>('../closet/readGarments'),
     ...jest.requireActual<typeof import('../person/person')>('../person/person'),
   };
 }
@@ -51,7 +53,13 @@ let app: App;
 function setUp({ garmentStore, personStore }: App) {
   personStore.put({ id: 'me', stillIds: ['front', 'side'], filmedAt: 1 });
   ['shirt', 'jeans'].forEach((id, addedAt) =>
-    garmentStore.put({ id, photoId: `${id} photo`, addedAt, reading: { status: 'waiting' } }),
+    garmentStore.put({
+      id,
+      photoId: `${id} photo`,
+      addedAt,
+      reading: { status: 'waiting' },
+      removedAt: null,
+    }),
   );
 }
 
@@ -76,6 +84,7 @@ async function finishRender(jobId: string) {
 beforeEach(() => {
   jest.spyOn(console, 'error').mockReset();
   renders = new Map();
+  mockLocate.mockReset().mockImplementation(async (id) => `located ${id}`);
   mockAi.describeGarment
     .mockReset()
     .mockImplementation(async ({ jobId }) => ({ kind: 'top', summary: jobId }));
@@ -228,12 +237,59 @@ describe('trying again', () => {
     expect(mockAi.chooseOutfits).toHaveBeenCalledTimes(1);
   });
 
+  it('never sends the AI a garment that has left the closet', async () => {
+    const id = await ask();
+    for (const mood of MOODS) renders.get(`${id}/${mood}`)!.reject(new Error('busy'));
+    await settle();
+    mockAi.renderLook.mockClear();
+    app.removeGarment('shirt');
+    app.retryFailed(id);
+    await settle();
+    // Only the adventurous look has no shirt.
+    expect(mockAi.renderLook.mock.calls.map(([job]) => job.jobId)).toEqual([`${id}/adventurous`]);
+    expect(pictures(id)).toEqual(['failed', 'failed', 'developing']);
+  });
+
   it('throws nothing away when nothing failed', async () => {
     const id = await ask();
     await finishRender(`${id}/safe`);
     app.retryFailed(id);
     app.retryLook(id, 'safe');
     expect(pictures(id)).toEqual(['ready', 'developing', 'developing']);
+  });
+});
+
+describe('a garment removed while photos load', () => {
+  /** Holds back the loading of one photo. Returns what lets it finish. */
+  function hold(photoId: string) {
+    const photo = Promise.withResolvers<PhotoUri>();
+    mockLocate.mockImplementation((id) =>
+      id === photoId ? photo.promise : Promise.resolve(`located ${id}`),
+    );
+    return async () => {
+      photo.resolve(`located ${photoId}`);
+      await settle();
+    };
+  }
+
+  it('is not offered for an outfit', async () => {
+    const finishLoading = hold('kept inspiration');
+    await ask();
+    app.removeGarment('shirt');
+    await finishLoading();
+    expect(mockAi.chooseOutfits.mock.calls[0]![0].garments.map((item) => item.id)).toEqual([
+      'jeans',
+    ]);
+  });
+
+  it('is not drawn', async () => {
+    const finishLoading = hold('front');
+    const id = await ask();
+    expect(mockAi.renderLook).not.toHaveBeenCalled();
+    app.removeGarment('shirt');
+    await finishLoading();
+    expect(mockAi.renderLook.mock.calls.map(([job]) => job.jobId)).toEqual([`${id}/adventurous`]);
+    expect(pictures(id)).toEqual(['failed', 'failed', 'developing']);
   });
 });
 
@@ -264,6 +320,17 @@ describe('resumeLooks', () => {
     expect(mockAi.renderLook.mock.calls.map(([job]) => job.jobId)).toEqual([`${id}/bolder`]);
     await finishRender(`${id}/bolder`);
     expect(pictures(id)).toEqual(['ready', 'ready', 'ready']);
+  });
+
+  it('does not finish a look whose garment has left the closet', async () => {
+    const id = await ask();
+    app.removeGarment('shirt');
+    mockAi.renderLook.mockClear();
+    app = launch();
+    app.resumeLooks();
+    await settle();
+    expect(mockAi.renderLook.mock.calls.map(([job]) => job.jobId)).toEqual([`${id}/adventurous`]);
+    expect(pictures(id)).toEqual(['failed', 'failed', 'developing']);
   });
 
   it('chooses after a relaunch when the app closed before it had', async () => {
