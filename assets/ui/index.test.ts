@@ -58,7 +58,7 @@ describe('interface artwork', () => {
     const density = Math.round(width / stated.width);
     expect([stated.width * density, stated.height * density]).toEqual([width, height]);
     // The plain grain is the one file at a single pixel to the point; its "@2x" is the sharp one.
-    expect(density).toBeGreaterThanOrEqual(/^grain-\w+\.webp$/.test(file) ? 1 : 2);
+    expect(density).toBeGreaterThanOrEqual(/^grain-\w+\.png$/.test(file) ? 1 : 2);
     const named = /@(\d)x/.exec(file)?.[1];
     if (named) expect(density).toBe(Number(named));
   });

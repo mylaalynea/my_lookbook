@@ -12,6 +12,7 @@ import {
 import { brand } from '../brand/brand';
 import type { PhotoUri } from '../photos/photo';
 import { discard } from './discard';
+import { putOnWhite } from './putOnWhite';
 import { forEachStill } from './videoStills';
 
 export type Captured =
@@ -119,8 +120,8 @@ async function stillsFrom(video: ImagePickerAsset): Promise<PhotoUri[]> {
 }
 
 /**
- * Turns a temporary picture (the picker's own copy, or a still) into a JPEG that is small enough to
- * keep and to send, and discards the temporary one. A smaller picture is not enlarged.
+ * Turns a temporary picture (the picker's own copy, or a still) into a JPEG on white that is small
+ * enough to keep and to send, and discards the temporary one. A smaller picture is not enlarged.
  */
 async function toPhoto(temporary: string): Promise<PhotoUri> {
   const context = ImageManipulator.manipulate(temporary, {
@@ -130,6 +131,7 @@ async function toPhoto(temporary: string): Promise<PhotoUri> {
   try {
     const image = await context.renderAsync();
     try {
+      putOnWhite(image);
       return (await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.9 })).uri;
     } finally {
       image.release();

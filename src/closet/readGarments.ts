@@ -1,15 +1,16 @@
 import { uuid } from 'expo';
 
 import { describeGarment } from '../ai/ai';
+import { keepPhotos } from '../capture/keepPhotos';
 import { singleFlight } from '../jobs/singleFlight';
 import type { PhotoUri } from '../photos/photo';
-import { locatePhoto, savePhoto } from '../photos/photoStore';
+import { locatePhoto } from '../photos/photoStore';
 import type { RecordOf } from '../records/recordStore';
 import { garmentStore, oldestFirst, type Garment, type GarmentReading } from './garment';
 
 /** Settles once the garments are in the closet. The AI goes on reading them after that. */
 export async function addGarments(photos: readonly PhotoUri[]): Promise<void> {
-  const photoIds = await Promise.all(photos.map(savePhoto));
+  const photoIds = await keepPhotos(photos);
   const lastAddedAt = Math.max(0, ...garmentStore.all().map((garment) => garment.addedAt));
   // After every garment already there, even one added in this same millisecond.
   const firstAddedAt = Math.max(Date.now(), lastAddedAt + 1);

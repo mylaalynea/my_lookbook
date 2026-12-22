@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 
 import { captureNotice, type Captured, choosePhotos, takePhoto } from '../capture/capture';
+import { discard } from '../capture/discard';
 import { useCloset } from '../closet/garment';
 import { usePerson } from '../person/person';
 import type { PhotoUri } from '../photos/photo';
@@ -40,13 +41,19 @@ function AskForm() {
   const [busy, startWork] = useTransition();
   const typing = useKeyboardOpen();
 
+  /** The one shown is a temporary picture: it goes once it is sent, replaced or removed. */
+  function replacePicture(next: PhotoUri | null) {
+    if (picture !== null) discard(picture);
+    setPicture(next);
+  }
+
   function addPicture(capture: () => Promise<Captured>) {
     // Taken down first, so that the same notice is read out again.
     setNotice(null);
     startWork(async () => {
       const captured = await capture();
       setNotice(captureNotice(captured));
-      if (captured.status === 'taken' && captured.photos[0]) setPicture(captured.photos[0]);
+      if (captured.status === 'taken' && captured.photos[0]) replacePicture(captured.photos[0]);
     });
   }
 
@@ -60,7 +67,7 @@ function AskForm() {
         router.push({ pathname: '/looks', params: { request } });
         // This screen stays underneath, and the next ask starts empty.
         setWords('');
-        setPicture(null);
+        replacePicture(null);
       } catch (error) {
         console.error(error);
         setNotice("That couldn't be saved. Try again.");
@@ -102,7 +109,7 @@ function AskForm() {
             style={styles.words}
           />
           {picture !== null && (
-            <Picture uri={picture} disabled={busy} onRemove={() => setPicture(null)} />
+            <Picture uri={picture} disabled={busy} onRemove={() => replacePicture(null)} />
           )}
         </View>
         <View style={styles.sources}>

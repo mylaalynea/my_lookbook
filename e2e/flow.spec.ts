@@ -1,4 +1,4 @@
-import { expect, test, type FileChooser, type Page } from '@playwright/test';
+import { expect, test, type FileChooser, type Locator, type Page } from '@playwright/test';
 import { Resvg } from '@resvg/resvg-js';
 
 import { expectFits } from './fits';
@@ -28,6 +28,7 @@ test('films, adds clothes, asks, retries a look and finds it saved', async ({ pa
   await expectFits(page);
   await chooseFiles(page, () => button(page, 'Photos').click(), clothes(6));
   await expect(garments(page)).toHaveCount(6, SLOW_PICTURES);
+  await expect.poll(() => cornerColor(garments(page).first())).toEqual([255, 255, 255]);
   await expect(button(page, 'Photos')).toBeHidden();
   await expectFits(page);
   await button(page, 'That’s my closet').click();
@@ -105,6 +106,17 @@ async function expectDrawn(page: Page, name: string): Promise<void> {
     .toBeGreaterThan(0);
 }
 
+/** The color in the top left corner of a picture's file, once it has loaded. */
+function cornerColor(picture: Locator): Promise<number[] | null> {
+  return picture.evaluate((element) => {
+    const image = element.querySelector('img') ?? element;
+    if (!(image instanceof HTMLImageElement) || !image.naturalWidth) return null;
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+  });
+}
+
 async function chooseFiles(
   page: Page,
   open: () => Promise<void>,
@@ -116,14 +128,14 @@ async function chooseFiles(
   await page.mouse.move(0, 0);
 }
 
-/** Photos of one plain color each, wide enough for the placeholder to read. */
+/** Cut-outs of one plain color each, see-through around it, wide enough for the placeholder to read. */
 function clothes(count: number) {
   return Array.from({ length: count }, (_, index) => ({
     name: `garment-${index}.png`,
     mimeType: 'image/png',
     buffer: new Resvg(
       `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="400">
-        <rect width="300" height="400" fill="hsl(${index * 60}, 60%, 60%)" />
+        <rect x="50" y="50" width="200" height="300" fill="hsl(${index * 60}, 60%, 60%)" />
       </svg>`,
     )
       .render()

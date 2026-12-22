@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { DeviceEventEmitter, Keyboard } from 'react-native';
 
 import type { Captured } from '../capture/capture';
+import { discard } from '../capture/discard';
 import { garmentStore } from '../closet/garment';
 import { personStore } from '../person/person';
 import { renderScreen } from '../testing/renderScreen';
@@ -18,6 +19,7 @@ jest.mock('../capture/capture', () => ({
   takePhoto: () => mockCapture.takePhoto(),
   choosePhotos: (options: { multiple: boolean }) => mockCapture.choosePhotos(options),
 }));
+jest.mock('../capture/discard', () => ({ discard: jest.fn() }));
 const mockAskForLooks = jest.fn<typeof import('./looks').askForLooks>();
 jest.mock('./looks', () => ({
   resumeLooks: () => {},
@@ -32,10 +34,12 @@ const button = (name: string) => screen.getByRole('button', { name });
 const press = (name: string) => fireEvent.press(button(name));
 const textBox = () => screen.getByLabelText('Tell me, or send a picture');
 const type = (words: string) => fireEvent.changeText(textBox(), words);
+const discarded = () => jest.mocked(discard).mock.calls.map(([uri]) => uri);
 const picture = () => screen.queryByLabelText('Your picture');
 
 beforeEach(() => {
   localStorage.clear();
+  jest.mocked(discard).mockReset();
   mockCapture.takePhoto.mockReset();
   mockCapture.choosePhotos.mockReset();
   mockAskForLooks.mockReset().mockResolvedValue('r1');
@@ -83,6 +87,7 @@ describe('after setup', () => {
     expect(picture()).toBeTruthy();
     await press('Show me 3 looks');
     expect(mockAskForLooks.mock.calls).toEqual([[{ words: '', picture: 'file:dress.jpg' }]]);
+    expect(discarded()).toEqual(['file:dress.jpg']);
   });
 
   it('keeps one picture: a new one replaces it, and it can be removed', async () => {
@@ -92,8 +97,10 @@ describe('after setup', () => {
     await press('Photos');
     expect(mockCapture.choosePhotos).toHaveBeenCalledWith({ multiple: false });
     expect(picture()).toHaveProp('source', [{ uri: 'file:new.jpg' }]);
+    expect(discarded()).toEqual(['file:old.jpg']);
     await press('Remove the picture');
     expect(picture()).toBeNull();
+    expect(discarded()).toEqual(['file:old.jpg', 'file:new.jpg']);
     expect(button('Show me 3 looks')).toBeDisabled();
   });
 
@@ -115,14 +122,18 @@ describe('after setup', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('keeps the words and says so when the request can not be saved', async () => {
+  it('keeps the words and the picture, and says so, when the request can not be saved', async () => {
     jest.spyOn(console, 'error').mockReturnValueOnce(undefined);
     mockAskForLooks.mockRejectedValue(new Error('disk full'));
+    mockCapture.takePhoto.mockResolvedValue(taken('file:dress.jpg'));
     await type('Rooftop dinner');
+    await press('Camera');
     await press('Show me 3 looks');
     expect(screen.getByRole('alert')).toHaveTextContent(/couldn't be saved/);
     expect(screen).toHavePathname('/');
     expect(textBox()).toHaveDisplayValue('Rooftop dinner');
+    expect(picture()).toBeTruthy();
+    expect(discarded()).toEqual([]);
     expect(button('Show me 3 looks')).toBeEnabled();
   });
 

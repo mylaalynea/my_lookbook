@@ -36,10 +36,11 @@ export const wash = {
 /**
  * Paper grain that covers the whole ground, repeated in both directions. A repeated picture is drawn
  * at its own size, so this one has a true single-density file, for web, and an "@2x" one, for iOS.
+ * They are PNGs because iOS ignores the "@2x" of a WebP, and would repeat it too small.
  */
 export const grain = {
-  light: { source: require('./grain-light.webp'), width: 200, height: 200, tinted: false },
-  dark: { source: require('./grain-dark.webp'), width: 200, height: 200, tinted: false },
+  light: { source: require('./grain-light.png'), width: 200, height: 200, tinted: false },
+  dark: { source: require('./grain-dark.png'), width: 200, height: 200, tinted: false },
 } satisfies Record<Scheme, Artwork>;
 
 /** The woman in sunglasses. The approved screens fade her out from about 67% of the height down. */
