@@ -1,9 +1,8 @@
-import { Text } from '@reactive/silk-native';
+import { Progress, Text } from '@reactive/silk-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Notice } from '../ui/Notice';
-import { useBrandColor } from '../ui/parts/useBrandColor';
 import { StitchedPaper } from '../ui/StitchedPaper';
 import { useAdding, useForgetNotice } from './adding';
 
@@ -17,7 +16,7 @@ const TAKES_A_WHILE_MS = 500;
 export function AddingStatus() {
   const { total, left, notice } = useAdding();
   useForgetNotice();
-  if (left > 0) return <Progress done={total - left} total={total} />;
+  if (left > 0) return <HowFar done={total - left} total={total} />;
   if (!notice) return null;
   return (
     <View style={styles.place}>
@@ -26,8 +25,7 @@ export function AddingStatus() {
   );
 }
 
-function Progress({ done, total }: { readonly done: number; readonly total: number }) {
-  const color = useBrandColor();
+function HowFar({ done, total }: { readonly done: number; readonly total: number }) {
   const [takesAWhile, setTakesAWhile] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setTakesAWhile(true), TAKES_A_WHILE_MS);
@@ -35,25 +33,10 @@ function Progress({ done, total }: { readonly done: number; readonly total: numb
   }, []);
   if (!takesAWhile) return null;
   return (
-    <View
-      style={styles.place}
-      accessible
-      role="progressbar"
-      accessibilityLabel="Adding your clothes"
-      aria-valuemin={0}
-      aria-valuemax={total}
-      aria-valuenow={done}
-    >
+    <View style={styles.place}>
       <StitchedPaper style={styles.paper}>
         <Text>{`Adding your clothes: ${done} of ${total}`}</Text>
-        <View style={[styles.track, { backgroundColor: color('cardStitch') }]}>
-          <View
-            style={[
-              styles.done,
-              { backgroundColor: color('accent'), width: `${(100 * done) / total}%` },
-            ]}
-          />
-        </View>
+        <Progress value={done} max={total} label="Adding your clothes" />
       </StitchedPaper>
     </View>
   );
@@ -62,6 +45,4 @@ function Progress({ done, total }: { readonly done: number; readonly total: numb
 const styles = StyleSheet.create({
   place: { marginBottom: 14 },
   paper: { gap: 10 },
-  track: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  done: { height: '100%', borderRadius: 4 },
 });

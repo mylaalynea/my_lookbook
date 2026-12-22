@@ -32,25 +32,41 @@ export async function toPhoto(temporary: string): Promise<PhotoUri> {
 /** Does the waiting jobs one by one, then ends its workers: the HEIC converter takes much memory. */
 async function work(): Promise<void> {
   lines += 1;
-  let photoWorker: Worker | undefined;
-  let heicWorker: Worker | undefined;
+  let workers = new Workers();
   for (let job = waiting.shift(); job; job = waiting.shift()) {
     try {
-      photoWorker ??= new Worker(new URL('./photoWorker', import.meta.url));
-      let answer = await ask(photoWorker, job.temporary);
-      if ('isHeic' in answer) {
-        heicWorker ??= new Worker(new URL('./heicWorker', import.meta.url));
-        answer = await ask(heicWorker, job.temporary);
-      }
-      if (!('photo' in answer)) throw new Error('error' in answer ? answer.error : 'No photo');
-      job.resolve(URL.createObjectURL(answer.photo));
+      job.resolve(URL.createObjectURL(await workers.makePhoto(job.temporary)));
     } catch (error) {
       job.reject(error);
+      // A worker that broke never answers again, so the next job gets new ones.
+      workers.end();
+      workers = new Workers();
     }
   }
-  photoWorker?.terminate();
-  heicWorker?.terminate();
+  workers.end();
   lines -= 1;
+}
+
+/** One line's two workers, each started when it is first needed. */
+class Workers {
+  private photoWorker?: Worker;
+  private heicWorker?: Worker;
+
+  async makePhoto(uri: string): Promise<Blob> {
+    this.photoWorker ??= new Worker(new URL('./photoWorker', import.meta.url));
+    let answer = await ask(this.photoWorker, uri);
+    if ('isHeic' in answer) {
+      this.heicWorker ??= new Worker(new URL('./heicWorker', import.meta.url));
+      answer = await ask(this.heicWorker, uri);
+    }
+    if ('photo' in answer) return answer.photo;
+    throw new Error('error' in answer ? answer.error : 'The HEIC converter gave no photo');
+  }
+
+  end(): void {
+    this.photoWorker?.terminate();
+    this.heicWorker?.terminate();
+  }
 }
 
 function ask(worker: Worker, uri: string): Promise<PhotoAnswer> {

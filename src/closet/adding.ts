@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 
 import { captureNotice, pickPhotos, type SaveOutcome, unreadableNotice } from '../capture/capture';
 import type { PhotoUri } from '../photos/photo';
-import { addGarment, nextPlaces } from './readGarments';
+import { addGarment, readGarments, reserveAddedAt } from './readGarments';
 
 /**
  * The photos being opened and added to the closet. Kept with the app's shared data and not by a
@@ -58,20 +58,25 @@ async function addAll(
     left: left + photos.length,
     notice: null,
   }));
-  const places = nextPlaces(photos.length);
+  // Tries again those the AI failed on before.
+  void readGarments();
+  const addedAt = reserveAddedAt(photos.length);
   const results = await Promise.all(
     photos.map(async (photo, index) => {
-      const result = await addOne(photo, places[index]!);
+      const result = await addOne(photo, addedAt[index]!);
       change(controller, (now) => ({ ...now, left: now.left - 1 }));
       return result;
     }),
   );
   const count = (wanted: Result) => results.filter((result) => result === wanted).length;
-  const notice =
-    count('unsaved') > 0
-      ? unsavedNotice(count('unsaved'))
-      : unreadableNotice({ opened: count('added'), unreadable: count('unreadable') });
-  if (notice) change(controller, (now) => ({ ...now, notice }));
+  const notices = [
+    unsavedNotice(count('unsaved')),
+    unreadableNotice({
+      opened: photos.length - count('unreadable'),
+      unreadable: count('unreadable'),
+    }),
+  ].filter((notice) => notice !== null);
+  if (notices.length > 0) change(controller, (now) => ({ ...now, notice: notices.join(' ') }));
 }
 
 type Result = 'added' | 'unreadable' | 'unsaved';
@@ -88,7 +93,8 @@ async function addOne(opening: Promise<PhotoUri | null>, addedAt: number): Promi
   }
 }
 
-function unsavedNotice(count: number): string {
+function unsavedNotice(count: number): string | null {
+  if (count === 0) return null;
   return count === 1
     ? "1 photo couldn't be saved. Add it again."
     : `${count} photos couldn't be saved. Add them again.`;

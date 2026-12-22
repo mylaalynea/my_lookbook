@@ -6,7 +6,7 @@ import {
   addGarment,
   loadGarment,
   loadReadGarments,
-  nextPlaces,
+  reserveAddedAt,
   readGarments,
   removeGarment,
   resumeReading,
@@ -29,8 +29,8 @@ jest.mock('../photos/photoStore', () => ({
 
 const top = { kind: 'top', summary: 'white shirt' } as const;
 const addGarments = async (photos: string[]) => {
-  const places = nextPlaces(photos.length);
-  await Promise.all(photos.map((photo, index) => addGarment(photo, places[index]!)));
+  const addedAt = reserveAddedAt(photos.length);
+  await Promise.all(photos.map((photo, index) => addGarment(photo, addedAt[index]!)));
 };
 const statuses = () => closetNow().map((garment) => garment.reading.status);
 
@@ -70,6 +70,16 @@ describe('adding twice at the same moment', () => {
       ['a', 'b', 'c', 'd', 'e'].map((photo) => `kept ${photo}`),
     );
     expect(new Set(closetNow().map((garment) => garment.addedAt)).size).toBe(5);
+  });
+});
+
+describe('reserveAddedAt', () => {
+  it('counts garments that are still on their way', () => {
+    jest.spyOn(Date, 'now').mockReturnValue(Date.now());
+    const first = reserveAddedAt(3);
+    const second = reserveAddedAt(2);
+    jest.mocked(Date.now).mockRestore();
+    expect(second[0]).toBeGreaterThan(first[2]!);
   });
 });
 

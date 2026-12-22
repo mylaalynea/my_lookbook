@@ -3,7 +3,7 @@ import { JPEG_QUALITY, LONGEST_PHOTO_SIDE } from './photoSize';
 /** Draws a picture as the photo to keep, and closes it. Runs in a browser's worker. */
 export async function drawPhoto(
   picture: ImageBitmap,
-  /** Of the numbers in the picture, whatever it says itself. */
+  /** The one its pixels were saved in, where the picture itself wrongly says sRGB. */
   colorSpace: PredefinedColorSpace,
 ): Promise<Blob> {
   try {

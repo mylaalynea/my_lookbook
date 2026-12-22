@@ -120,11 +120,11 @@ describe('adding many photos', () => {
 
   it('says so when a photo can not be saved, and keeps the others', async () => {
     jest.spyOn(console, 'error').mockImplementationOnce(() => {});
-    pick(Promise.resolve('unsavable'), Promise.resolve('a'));
+    pick(Promise.resolve('unsavable'), Promise.resolve('a'), Promise.resolve(null));
     await open();
     await addFrom('Add more', 'Photos');
     expect(shirts()).toHaveLength(1);
-    expect(screen.getByText(/^1 photo couldn't be saved/)).toBeTruthy();
+    expect(screen.getByText(/^1 photo couldn't be saved.* 1 file couldn't be opened/)).toBeTruthy();
   });
 });
 
