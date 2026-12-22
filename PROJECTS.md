@@ -13,11 +13,14 @@ project on this repo. Plain agent sessions follow `AGENTS.md` alone.
 
 - Required checks: `checks`, `ios`, `layout`, `Cursor Bugbot`.
 
-- Sign-off review: Staff, posting on the person's account. Its verdict is the most recently edited
-  comment that starts with `**Staff Reviewer:**`, not counting those that go on `superseded by` or
-  `adversarial`. It approves when it reads `LGTM <head>` or `LGTM+FOLLOW_UP <head>` (`at <head>`
-  also counts; `<head>` is 7 or more characters of the head SHA). `reviewing` means wait, and so
-  does an `adversarial` comment that reads `CHANGE_THIS_PR`.
+- Sign-off review: Staff, run by Codex and posting through its GitHub app, `chatgpt-codex-connector`.
+  Its verdict is the most recently edited PR conversation comment that starts with
+  `**Staff Reviewer:**` and came through that app: in GitHub's API, the comment's author is
+  `chatgpt-codex-connector[bot]`, or its `performed_via_github_app.slug` is
+  `chatgpt-codex-connector`. The same text posted any other way counts for nothing. It approves when
+  that marker is followed on the same line by `LGTM <head>` or `LGTM+FOLLOW_UP <head>`, with the
+  full head SHA. `reviewing` means wait. The app's "Codex Review Summary" comment is a separate
+  review and never a sign-off.
 
 - PR preview: none. The repository is private and the site is hosted nowhere.
 

@@ -24,7 +24,9 @@ copies.
     person. Missing, running, skipped, cancelled or failed is not a pass (so a PR that
     runs none of them waits for the person). Neutral is a pass only from `Cursor Bugbot`, and only
     when the run reported findings on the head and each of those threads is answered and resolved
-    (step 4); a Bugbot run that was cancelled or reviewed nothing is not.
+    (step 4); a Bugbot run that was cancelled or reviewed nothing is not. When
+    Bugbot skipped the head, as after a merge or rebase that changes no file, comment `bugbot run`
+    on the PR.
   - The sign-off review approves the head, recognized the way `PROJECTS.md` says; if it names no
     sign-off, the PR waits for the person. Anything else, a review still running included, means
     wait. Threads never write anything that could read as a sign-off.
